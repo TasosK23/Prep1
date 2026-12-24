@@ -113,6 +113,16 @@ li{margin:5px 0}
 .pickrow:hover:not(:disabled){border-color:var(--c)}.pickrow:active:not(:disabled){transform:scale(.99)}.pickrow:disabled{opacity:.5;cursor:default}
 .pickrow .what{display:block}.pickrow .tag{margin-right:8px}.pickrow.star{background:color-mix(in srgb,var(--c) 12%,var(--card))}
 .home1{max-width:860px;margin:18px auto 0}.daynav{display:flex;align-items:center;justify-content:space-between;gap:10px}.daynav h2{margin:0}.daynav .btn{font-size:1.3rem;line-height:1;padding:10px 18px}
+/* ευαναγνωσία */
+:root{--mut:#4a5268}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--mut:#b6bfd6}}
+:root[data-theme=dark]{--mut:#b6bfd6}
+body{font-size:17px;line-height:1.6}
+.study h2{text-align:left}
+.todo{padding-left:0;list-style:none;counter-reset:s;margin:12px 0}
+.todo li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-size:1.08rem}
+.todo li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc);font-weight:700;font-size:.9rem;display:grid;place-items:center}
+details.why{margin:6px 0 12px}details.why>summary{cursor:pointer;color:var(--acc);font-size:.9rem}details.why p{margin:6px 0}
 </style>
 </head>
 <body>
@@ -303,7 +313,8 @@ function formCard(s){var f=FORMS[s];
 /* ---------- μελέτη με μία μέθοδο: διαδοχική επανεκμάθηση (Rawson & Dunlosky) ---------- */
 var EXAMLEN={c:135},pick=null;
 function examMin(s){return EXAMLEN[s]||120}
-function why(x){return h("div",{class:"mut why"},"Γιατί: "+x)}
+function why(x){return h("details",{class:"why"},h("summary",null,"Γιατί έτσι;"),h("p",{class:"mut"},x.charAt(0).toUpperCase()+x.slice(1)))}
+function steps(){return h("ol",{class:"todo"},[].map.call(arguments,function(a){return h("li",null,a)}))}
 function studyable(t){return["recall","new","ex","past","rev"].indexOf(t.type)>-1}
 function queue(){var day=clamp(today());return on(day).filter(function(t){return!S.done[t.id]&&studyable(t)})}
 function open_(t){S.study={task:t.id,stage:t.type==="new"||t.gap?"learn":"try",ok:0,stuck:0};save()}
@@ -338,7 +349,7 @@ function dayList(box){
 function testLink(t){return h("div",{class:"tabs"},subjects(t).map(function(s){var q=t.items?t.items[s].q.join(","):t.q;return q?ext(Q+"#"+s+"="+q,"📝 Τεστ: "+SUB[s].n):null}))}
 function sim(t,x){
  var m=examMin(t.s),run=S.timer&&S.timer.task===t.id;
- if(x.stage==="check")return[h("h2",null,"Διόρθωσέ το τώρα"),h("p",null,"Σύγκρινε με λύσεις ή διαφάνειες και γράψε κάθε λάθος παρακάτω."),why("η εξάσκηση με διόρθωση δείχνει τι δεν ξέρεις ακόμα."),mistake(t),
+ if(x.stage==="check")return[h("h2",null,"Διόρθωσέ το τώρα"),steps("Σύγκρινε με λύσεις ή διαφάνειες.","Γράψε κάθε λάθος παρακάτω."),why("η εξάσκηση με διόρθωση δείχνει τι δεν ξέρεις ακόμα."),mistake(t),
   h("div",{class:"tabs"},btn("Το διόρθωσα ✓",function(){x.ok=1;x.stuck=1;finish(t,x)},"pri"))];
  return[h("h2",null,"Προσομοίωση εξέτασης"),h("p",null,"Όλο το θέμα σε χαρτί, χωρίς σημειώσεις και διακοπές."),
   h("div",{id:"clock",class:"clock"},fmt(run?left():m*60)),run&&S.timer.over?h("p",null,h("b",null,"⏰ Τέλος χρόνου. Άφησε το στυλό.")):null,why("τόση είναι η διάρκεια της εξέτασης"+(t.s==="c"?".":" (υπόθεση, άλλαξέ τη αν ξέρεις ότι διαφέρει).")),
@@ -348,15 +359,15 @@ function mistake(t){var i=h("input",{type:"text",placeholder:"Τι έκανα λ
 function stepBody(t,x){
  if(t.type==="past")return sim(t,x);
  var redo=function(st){x.stage=st;save();render()};
- if(x.stage==="learn")return[h("h2",null,(t.type==="new"||t.gap)&&!x.stuck?"Διάβασε μία υποενότητα (όχι όλο το κεφάλαιο)":"Διάβασε το σχετικό κομμάτι ή μια λυμένη άσκηση"),
-  h("p",null,"Μετά κλείσ' το και πες σε 2–3 προτάσεις, με δικά σου λόγια, τι έλεγε. Δεν χρειάζεται να το μάθεις απ' έξω."),
-  why("όταν κάτι είναι καινούριο ή ξεχασμένο, πρώτα το διαβάζεις και βλέπεις λυμένα παραδείγματα. Το να το θυμάσαι μετά με κλειστό βιβλίο το στερεώνει."),
-  h("div",{class:"tabs"},btn("Το έκλεισα, δοκιμάζω ▶",function(){redo("try")},"pri"))];
- if(x.stage==="good")return[h("h2",null,"✅ Λύθηκαν μόνος σου: "+x.ok),h("p",null,"Συνέχισε με άλλη άσκηση, άλλου τύπου αν γίνεται. Τελειώνεις όταν έχεις λύσει μόνος σου κάθε τύπο της εργασίας."),
+ if(x.stage==="learn")return[h("h2",null,x.stuck?"Ξαναδές το":"Διάβασε"),
+  steps(x.stuck?"Διάβασε το κομμάτι που σε δυσκόλεψε ή μια λυμένη άσκηση.":"Διάβασε μία υποενότητα, όχι όλο το κεφάλαιο.","Κλείσε το βιβλίο.","Πες σε 2–3 προτάσεις τι έλεγε."),
+  why("όταν κάτι είναι καινούριο ή ξεχασμένο, πρώτα το διαβάζεις. Το να το θυμάσαι μετά με κλειστό βιβλίο το στερεώνει."),
+  h("div",{class:"tabs"},btn("Έκλεισα το βιβλίο, πάω στην άσκηση ▶",function(){redo("try")},"pri"))];
+ if(x.stage==="good")return[h("h2",null,"✅ Λύθηκαν μόνος σου: "+x.ok),steps("Κάνε άλλη άσκηση, διαφορετικού τύπου αν γίνεται.","Σταμάτα όταν έχεις λύσει μόνος σου κάθε τύπο."),
   why("σταματάς όταν μπορείς να το κάνεις, όχι όταν περάσουν κάποια λεπτά."),
   h("div",{class:"tabs"},btn("Επόμενη άσκηση",function(){redo("try")},"pri"),btn("Τους έλυσα όλους ✓",function(){finish(t,x)}))];
  return[h("h2",null,t.type==="recall"?"Θυμήσου χωρίς να κοιτάς":"Λύσε χωρίς να κοιτάς"),
-  h("p",null,t.type==="recall"?"Γράψε από μνήμης ορισμούς και μεθόδους, μετά κάνε το τεστ.":"Μία άσκηση, κλειστά βιβλία και λύσεις. Μετά έλεγξε αν βγήκε σωστή."),
+  t.type==="recall"?steps("Γράψε ό,τι θυμάσαι: ορισμούς και μεθόδους.","Κάνε το τεστ."):steps("Λύσε μία άσκηση.","Χωρίς βιβλίο και λύσεις.","Μετά έλεγξε αν βγήκε σωστή."),
   why("η προσπάθεια να το βγάλεις από το μυαλό σου είναι που το στερεώνει, περισσότερο από το ξαναδιάβασμα."),testLink(t),mistake(t),
   h("div",{class:"tabs"},btn("✅ Σωστό, χωρίς βοήθεια",function(){x.ok++;redo("good")},"pri"),btn("❌ Κόλλησα ή λάθος",function(){x.stuck++;redo("learn")})),
   h("div",{class:"tabs"},btn("Σταματάω για τώρα",function(){finish(t,x)},"sm"))]}
@@ -366,7 +377,7 @@ function sessionView(v){
  if(x&&(!t||S.done[t.id])){S.study=null;S.timer=null;save();t=null}
  if(!t){if(pick){picker(box);return}dayList(box)}
  else{box.append(backBtn("Λίστα",function(){if(S.timer&&!confirm("Το χρονόμετρο θα μηδενιστεί. Να βγεις;"))return;S.study=null;S.timer=null;save();render()}),
-   h("div",{class:"card",style:color(t.s)},h("div",{class:"mut"},titleOf(t)+" · "+t.text),stepBody(t,x)));
+   h("div",{class:"card",style:color(t.s)},h("div",{class:"mut"},t.type==="recall"?titleOf(t):SUB[t.s].n+" · "+shortText(t)),stepBody(t,x)));
   if(t.type!=="past"){var errs=S.errors.filter(function(e){return!e.fixed&&subjects(t).indexOf(e.s)>-1});
    if(errs.length)box.append(h("div",{class:"card"},h("b",null,"📕 Ξαναλύσε και αυτά"),errs.map(function(e){return h("label",{class:"form-q"},h("input",{type:"checkbox",onchange:function(){e.fixed=true;save();render()}}),h("span",null,e.text))})))}}
  box.append(h("details",{class:"card"},h("summary",null,"Η μέθοδος με μια ματιά"),h("ol",null,["Διάβασε ένα μικρό κομμάτι (μία υποενότητα, όχι όλο το κεφάλαιο).","Κλείσ' το και πες σε 2–3 προτάσεις τι έλεγε. Όχι απ' έξω.","Λύσε μία άσκηση πάνω σε αυτό χωρίς να κοιτάς. Αν κολλήσεις, ξαναδές το κομμάτι.","Πήγαινε στο επόμενο κομμάτι."].map(function(a){return h("li",null,a)})),
@@ -629,7 +640,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225003552",NOTES=["Πιο απλές οδηγίες: μία μικρή υποενότητα τη φορά, όχι όλο το κεφάλαιο απ' έξω."];
+var BUILD="20261225004020",NOTES=["Πιο ευανάγνωστα: σύντομα αριθμημένα βήματα, μεγαλύτερα γράμματα, πιο έντονο γκρι."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
