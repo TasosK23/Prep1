@@ -277,7 +277,7 @@ E("2027-01-16","M","ip","Τεστ σε όλη την ύλη της Πληροφ�
 BASE.forEach(function(t){if(t.text.indexOf("Κάλυψη κενών")===0||t.text.indexOf("Εργαστήριο ασκήσεων")===0)t.gap=true});
 var KNOWN={c:range(0,17),l:range(1,10),d:range(1,6),ld:[1],ip:[1,2,3]};
 var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
-var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:25",C:"19:45–20:45"}};
+var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:45",C:"19:45–20:45"}};
 var CLASSES={
  "2027-01-07":[["11:00–13:00","l","Διάλεξη Γραμμικής Άλγεβρας · Αμφιθέατρο"],["13:00–15:00","d","Τελευταίο φροντιστήριο Διακριτών (όλα τα τμήματα) · Αίθουσα Α1"],["15:00–17:00","ip","Διάλεξη Εισ. στην Πληροφορική · Αμφιθέατρο"],["17:00–18:00","l","Φροντιστήριο Γραμμικής Άλγεβρας · Αμφιθέατρο"]],
  "2027-01-08":[["09:00–11:00","c","Διάλεξη Εισ. στον Προγραμματισμό · Αμφιθέατρο / Α2"],["11:00–13:00","ld","Διάλεξη Λογικής Σχεδίασης · Αμφιθέατρο"]]};
@@ -518,7 +518,7 @@ function card(t,showDate){
  return h("article",{class:"card task "+(done?"done ":"")+(t.type==="exam"?"isexam":""),style:color(t.s)},box,h("div",{class:"grow"},h("label",{for:"k"+t.id},meta,h("div",{class:"t"},t.text),formsFor(t).length?h("div",{class:"mut"},"🎯 Στις εξετάσεις: "+formsFor(t).join(" · ")):null),extra,acts))}
 
 function lesson(x){return h("article",{class:"card task lesson",style:color(x[1])},h("div",{class:"ico"},"🏫"),h("div",null,h("div",{class:"meta"},h("span",null,x[0]),h("span",{class:"tag"},SUB[x[1]].n),h("span",{class:"pill"},"Μάθημα")),h("div",{class:"t"},x[2])))}
-function gym(day){var w=dt(day).getDay();return h("article",{class:"card task lesson",style:color("own")},h("div",{class:"ico"},"🏋️"),h("div",{class:"grow"},h("div",{class:"meta"},h("span",null,timeOf(day,"gym")||"17:00–18:10"),h("span",{class:"pill"},"Γυμναστική")),h("div",{class:"t"},GYM[w]),h("div",{class:"acts"},ext(IRON,"Iron Log","sm"))))}
+function gym(day){var w=dt(day).getDay();return h("article",{class:"card task lesson",style:color("own")},h("div",{class:"ico"},"🏋️"),h("div",{class:"grow"},h("div",{class:"meta"},h("span",null,timeOf(day,"gym")||"17:00–18:30"),h("span",{class:"pill"},"Γυμναστική + ντους")),h("div",{class:"t"},GYM[w]),h("div",{class:"acts"},ext(IRON,"Iron Log","sm"))))}
 function timeline(day){
  var items=on(day).map(function(t){return[mins(timeOf(day,t.slot)),card(t)]});
  (CLASSES[day]||[]).forEach(function(x){items.push([mins(x[0]),lesson(x)])});
@@ -547,7 +547,7 @@ home:function(v){
    h("h2",null,nice(day)+(day===now?" · σήμερα":"")),btn("›",function(){go(shift(day,1))},"",{"aria-label":"Επόμενη μέρα",disabled:day>=END})));
  if(hsel)box.append(h("div",{class:"tabs mid"},btn("↩ "+(now<START?"Πρώτη μέρα":"Σήμερα"),function(){go(base)},"pri sm")));
  else if(now<START)box.append(h("div",{class:"mut center"},"Η πρώτη μέρα του πλάνου"));
- if(dr.all)box.append(h("div",{class:"mut center"},dr.n+" από "+dr.all+" έγιναν"),bar(dr.p));
+ if(dr.all)box.append(h("div",{class:"mut center"},dr.n+" από "+dr.all+" έγιναν"));
  var behind=all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&!S.done[t.id]&&t.date<now&&t.date<=FREEZE}).length;
  if(behind&&!hsel)box.append(h("div",{class:"card note"},"⚠ Έχεις "+behind+" ατσεκάριστα κουτάκια από προηγούμενες μέρες. Πρέπει να βγουν πριν τις 18/1."));
  box.append(h("div",null,timeline(day)));
@@ -686,7 +686,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225005729",NOTES=["Όταν τσεκάρεις ένα κουτάκι, σε ρωτάει πόσο καλά το ξέρεις. Τα 🔴 και 🟡 μαζεύονται στη «Μελέτη».", "Τα ποσοστά μπήκαν δεξιά από το πρόγραμμα της ημέρας."];
+var BUILD="20261225010231",NOTES=["Η γυμναστική έχει τώρα και 20 λεπτά για ντους.", "Έφυγε η μπάρα κάτω από την ημερομηνία στην Αρχική."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
