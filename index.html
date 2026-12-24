@@ -91,6 +91,7 @@ li{margin:5px 0}
  #mini{bottom:20px}#toast{bottom:30px}
 }
 @media (min-width:1350px){.deadlines{grid-template-columns:repeat(8,1fr)}}
+.rec{margin-top:6px}.err{margin-top:8px}.err label{flex:1;cursor:pointer}.err.fixed label{text-decoration:line-through;color:var(--mut)}
 .overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:18px;z-index:20}
 .modal{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:18px 22px;max-width:420px;width:100%;box-shadow:0 20px 60px #0008;max-height:85vh;overflow:auto}
 </style>
@@ -108,9 +109,9 @@ var SUB={
  ld:{n:"Λογική Σχεδίαση",c:"#f59e0b"},l:{n:"Γραμμική Άλγεβρα",c:"#eab308"},d:{n:"Διακριτά",c:"#22c55e"},
  c:{n:"Προγραμματισμός C",c:"#6d8dff"},ip:{n:"Εισ. Πληροφορική",c:"#14b8a6"},
  hw:{n:"hw3 · crossw",c:"#a855f7"},lab:{n:"3η εργασία Λ.Σ.",c:"#ec4899"},
- ldl:{n:"Εργαστήριο Λ.Σ.",c:"#f97316"},cl:{n:"Εργαστήριο C",c:"#0ea5e9"},own:{n:"Δικό μου",c:"#94a3b8"}};
+ ldl:{n:"Εργαστήριο Λ.Σ.",c:"#f97316"},cl:{n:"Εργαστήριο C",c:"#0ea5e9"},own:{n:"Δικό μου",c:"#94a3b8"},rv:{n:"Επανάληψη από μνήμης",c:"#38bdf8"}};
 var COURSES=["c","ld","l","d","ip"];
-var TYPES={new:"Νέα ύλη",ex:"Ασκήσεις",past:"Παλιό θέμα",rev:"Επανάληψη",work:"Εργασία",exam:"Εξέταση",own:"Δικό μου"};
+var TYPES={recall:"Ανάκληση",new:"Νέα ύλη",ex:"Ασκήσεις",past:"Παλιό θέμα",rev:"Επανάληψη",work:"Εργασία",exam:"Εξέταση",own:"Δικό μου"};
 /* τίτλοι κεφαλαίων: ίδια αρίθμηση με το Queasy, εκτός από τη Λογική Σχεδίαση (κεφάλαιο βιβλίου -> 2 ενότητες Queasy) */
 var CH={
  c:["Καλημέρα Κόσμε","Η Γραμμή Εντολών","Μνήμη και Μεταβλητές","Συναρτήσεις","Git και Τελεστές","Τελεστές και Εντολές","Εντολές και Ροή Ελέγχου","Επίλυση Προβλημάτων","Ροή Ελέγχου #2","Δεδομένα Εισόδου","Πίνακες","Δείκτες και Αναδρομή","Δείκτες και Πίνακες 2D+","Εμβέλεια, Μνήμη, Συμβολοσειρές","Μνήμη","Πολυπλοκότητα και Προεπεξεργαστής","Επίλυση Προβλημάτων (2)","Δυαδική Αναζήτηση και Ταξινόμηση","Ταξινόμηση και Δομές","Προχωρημένες Δομές και Οργάνωση Κώδικα","Αυτοαναφορικές Δομές και Λίστες","Δέντρα: Διάσχιση και Αναζήτηση","Δέντρα και Αρχεία","Make και Makefiles"].map(function(t,i){return{k:i,t:t,label:"Διάλ. "+i,q:""+i}}),
@@ -126,14 +127,14 @@ function quiz(s,chs){return chs.map(function(k){return CH[s].filter(function(c){
 /* νέα ύλη: διάβασμα και αμέσως ασκήσεις στα ίδια κεφάλαια */
 function N(date,slot,s,a,b){var chs=range(a,b),one=a===b;
  var name=s==="c"?(one?"Διάλεξη "+a:"Διαλέξεις "+a+"–"+b):(one?"Κεφ. "+a:"Κεφ. "+a+"–"+b);
- var how={c:"διάβασμα και εκτέλεση των παραδειγμάτων",ld:"διάβασμα θεωρίας και λυμένων παραδειγμάτων",l:"διάβασμα θεωρίας και λυμένων παραδειγμάτων",d:"διάβασμα θεωρίας και λυμένων παραδειγμάτων",ip:"διάβασμα και τεστ"}[s];
+ var how={c:"τρέξε τα παραδείγματα και ξαναγράψε τα από μνήμης",ld:"θεωρία, λυμένα παραδείγματα, μετά γράψε τα βασικά με κλειστό βιβλίο",l:"θεωρία, λυμένα παραδείγματα, μετά γράψε ορισμούς και βήματα με κλειστό βιβλίο",d:"θεωρία, λυμένα παραδείγματα, μετά εξήγησε τις αποδείξεις με δικά σου λόγια",ip:"διάβασμα, πες τα βασικά με κλειστό βιβλίο, μετά τεστ"}[s];
  add(date,slot,s,"new",name+": "+how,chs,quiz(s,chs))}
 function E(date,slot,s,text,a,b){var chs=a?range(a,b):null;add(date,slot,s,"ex",text,chs,chs?quiz(s,chs):undefined)}
 function W(date,slot,s,text){add(date,slot,s,"work",text)}
 function X(date,slot,s,text){add(date,slot,s,"exam",text)}
 function H(date,slot,text){add(date,slot,"c","past",text)}
 var D;
-function LDH(date,slot,ch,half){add(date,slot,"ld","new","Κεφ. "+ch+", μέρος "+(half===1?"Α":"Β")+": διάβασμα θεωρίας και λυμένων παραδειγμάτων",[ch],""+(2*ch-2+half))}
+function LDH(date,slot,ch,half){add(date,slot,"ld","new","Κεφ. "+ch+", μέρος "+(half===1?"Α":"Β")+": θεωρία, λυμένα παραδείγματα, μετά γράψε τα βασικά με κλειστό βιβλίο",[ch],""+(2*ch-2+half))}
 D="2026-12-28";W(D,"A","hw","Διάβασε όλη την εκφώνηση, δέξου την πρόσκληση GitHub, στήσε src/include, Makefile, AUTHORS");
 D="2026-12-29";W(D,"A","hw","Διάβασμα πλέγματος και λεξικού");
 D="2026-12-30";W(D,"A","hw","--generate και --check");
@@ -147,7 +148,7 @@ D="2027-01-08";W(D,"B","hw","Σχόλια, README, valgrind, warnings");
 D="2027-01-09";W(D,"A","lab","Προθεσμία 12:00: επιβεβαίωσε ότι ανέβηκε");E(D,"A","ldl","Lab 1–4 ξανά από το μηδέν στο Vivado, με testbench");
 D="2027-01-10";E(D,"A","ldl","Πρόβα εξέτασης με χρονόμετρο: FSM ή μετρητής, testbench, προσομοίωση");E(D,"B","ldl","Διαφάνειες εργαστηρίου 1–7 και τα λάθη της πρόβας");
 D="2027-01-11";X(D,"X","ldl","ΕΞΕΤΑΣΗ Εργαστηρίου Λογικής Σχεδίασης");
-D="2027-01-12";W(D,"A","hw","Δοκιμή στα μηχανήματα της σχολής");E(D,"B","cl","Φυλλάδια 0–5: λύσε χωρίς να κοιτάς λύσεις");
+D="2027-01-12";W(D,"A","hw","Δοκιμή στα μηχανήματα της σχολής");E(D,"B","cl","Φυλλάδια 0–5: λύσε χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών");
 D="2027-01-13";E(D,"A","cl","Φυλλάδια 6–10: δείκτες, πίνακες, μνήμη");W(D,"B","hw","Υποβολή hw3 (2 μέρες νωρίτερα)");
 D="2027-01-14";X(D,"X","cl","ΕΞΕΤΑΣΗ Εργαστηρίου Προγραμματισμού");
 D="2027-01-15";X(D,"X","hw","Προθεσμία hw3 στις 23:59");
@@ -171,70 +172,70 @@ D="2027-02-01";X(D,"X","ip","ΕΞΕΤΑΣΗ Εισαγωγή στην Πληρο
 LDH("2026-12-28","M",1,1);
 N("2026-12-28","B","l",1,2);
 N("2026-12-28","C","d",1,1);
-E("2026-12-28","E","l","Ασκήσεις κεφ. 1–2 χωρίς να κοιτάς λύσεις",1,2);
+E("2026-12-28","E","l","Ασκήσεις κεφ. 1–2 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",1,2);
 LDH("2026-12-29","M",1,2);
 N("2026-12-29","B","c",0,3);
 N("2026-12-29","C","l",3,4);
-E("2026-12-29","E","ld","Ασκήσεις κεφ. 1 χωρίς να κοιτάς λύσεις",1,1);
+E("2026-12-29","E","ld","Ασκήσεις κεφ. 1 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",1,1);
 LDH("2026-12-30","M",2,1);
 N("2026-12-30","B","d",2,2);
 N("2026-12-30","C","l",5,6);
-E("2026-12-30","E","d","Ασκήσεις κεφ. 1 χωρίς να κοιτάς λύσεις",1,1);
+E("2026-12-30","E","d","Ασκήσεις κεφ. 1 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",1,1);
 LDH("2026-12-31","A",2,2);
 LDH("2026-12-31","B",3,1);
-E("2026-12-31","E","l","Ασκήσεις κεφ. 3–4 χωρίς να κοιτάς λύσεις",3,4);
+E("2026-12-31","E","l","Ασκήσεις κεφ. 3–4 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",3,4);
 LDH("2027-01-01","B",3,2);
 N("2027-01-01","C","l",7,8);
-E("2027-01-01","E","l","Ασκήσεις κεφ. 5–6 χωρίς να κοιτάς λύσεις",5,6);
+E("2027-01-01","E","l","Ασκήσεις κεφ. 5–6 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",5,6);
 N("2027-01-02","M","c",4,7);
 N("2027-01-02","C","d",3,3);
-E("2027-01-02","E","ld","Ασκήσεις κεφ. 2 χωρίς να κοιτάς λύσεις",2,2);
+E("2027-01-02","E","ld","Ασκήσεις κεφ. 2 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",2,2);
 LDH("2027-01-03","M",4,1);
 N("2027-01-03","B","l",9,10);
 N("2027-01-03","C","c",8,11);
-E("2027-01-03","E","d","Ασκήσεις κεφ. 2 χωρίς να κοιτάς λύσεις",2,2);
+E("2027-01-03","E","d","Ασκήσεις κεφ. 2 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",2,2);
 LDH("2027-01-04","M",4,2);
 N("2027-01-04","C","l",11,12);
 E("2027-01-04","E","c","Ασκήσεις κώδικα, διαλέξεις 0–7 (χωρίς σημειώσεις)",0,7);
 LDH("2027-01-05","M",5,1);
 N("2027-01-05","C","d",4,4);
-E("2027-01-05","E","l","Ασκήσεις κεφ. 7–8 χωρίς να κοιτάς λύσεις",7,8);
+E("2027-01-05","E","l","Ασκήσεις κεφ. 7–8 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",7,8);
 LDH("2027-01-06","M",5,2);
 N("2027-01-06","C","l",13,14);
-E("2027-01-06","E","ld","Ασκήσεις κεφ. 3 χωρίς να κοιτάς λύσεις",3,3);
+E("2027-01-06","E","ld","Ασκήσεις κεφ. 3 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",3,3);
 N("2027-01-07","C","ip",1,3);
 N("2027-01-08","C","l",15,16);
-E("2027-01-08","E","d","Ασκήσεις κεφ. 3 χωρίς να κοιτάς λύσεις",3,3);
-N("2027-01-09","M","d",5,5);
-N("2027-01-09","B","c",12,15);
+E("2027-01-08","E","d","Ασκήσεις κεφ. 3 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",3,3);
+N("2027-01-09","B","d",5,5);
+N("2027-01-09","M","c",12,15);
 N("2027-01-09","C","ip",4,6);
-E("2027-01-09","E","l","Ασκήσεις κεφ. 9–10 χωρίς να κοιτάς λύσεις",9,10);
-N("2027-01-10","M","l",17,18);
-N("2027-01-10","C","c",16,19);
-E("2027-01-10","E","ld","Ασκήσεις κεφ. 4 χωρίς να κοιτάς λύσεις",4,4);
+E("2027-01-09","E","l","Ασκήσεις κεφ. 9–10 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",9,10);
+N("2027-01-10","C","l",17,18);
+N("2027-01-10","M","c",16,19);
+E("2027-01-10","E","ld","Ασκήσεις κεφ. 4 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",4,4);
 N("2027-01-11","B","d",6,6);
 N("2027-01-11","C","l",19,20);
-E("2027-01-11","E","l","Ασκήσεις κεφ. 11–12 χωρίς να κοιτάς λύσεις",11,12);
+E("2027-01-11","E","l","Ασκήσεις κεφ. 11–12 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",11,12);
 N("2027-01-12","M","ip",7,9);
 N("2027-01-12","C","l",21,21);
-E("2027-01-12","E","d","Ασκήσεις κεφ. 4 χωρίς να κοιτάς λύσεις",4,4);
-N("2027-01-13","M","d",7,7);
-N("2027-01-13","C","c",20,23);
-E("2027-01-13","E","l","Ασκήσεις κεφ. 13–14 χωρίς να κοιτάς λύσεις",13,14);
+E("2027-01-12","E","d","Ασκήσεις κεφ. 4 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",4,4);
+N("2027-01-13","C","d",7,7);
+N("2027-01-13","M","c",20,23);
+E("2027-01-13","E","l","Ασκήσεις κεφ. 13–14 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",13,14);
 N("2027-01-14","B","ip",10,12);
 N("2027-01-14","C","ip",13,15);
-E("2027-01-14","E","ld","Ασκήσεις κεφ. 5 χωρίς να κοιτάς λύσεις",5,5);
-E("2027-01-15","M","d","Ασκήσεις κεφ. 5 χωρίς να κοιτάς λύσεις",5,5);
-E("2027-01-15","A","l","Ασκήσεις κεφ. 15–16 χωρίς να κοιτάς λύσεις",15,16);
+E("2027-01-14","E","ld","Ασκήσεις κεφ. 5 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",5,5);
+E("2027-01-15","M","d","Ασκήσεις κεφ. 5 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",5,5);
+E("2027-01-15","A","l","Ασκήσεις κεφ. 15–16 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",15,16);
 E("2027-01-15","B","c","Ασκήσεις κώδικα, διαλέξεις 8–15 (χωρίς σημειώσεις)",8,15);
-E("2027-01-15","E","d","Ασκήσεις κεφ. 6 χωρίς να κοιτάς λύσεις",6,6);
-E("2027-01-16","M","l","Ασκήσεις κεφ. 17–18 χωρίς να κοιτάς λύσεις",17,18);
-E("2027-01-16","A","d","Ασκήσεις κεφ. 7 χωρίς να κοιτάς λύσεις",7,7);
-E("2027-01-16","B","l","Ασκήσεις κεφ. 19–21 χωρίς να κοιτάς λύσεις",19,21);
+E("2027-01-15","E","d","Ασκήσεις κεφ. 6 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",6,6);
+E("2027-01-16","M","l","Ασκήσεις κεφ. 17–18 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",17,18);
+E("2027-01-16","A","d","Ασκήσεις κεφ. 7 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",7,7);
+E("2027-01-16","B","l","Ασκήσεις κεφ. 19–21 χωρίς λύσεις, ανακατεμένες. Τα λάθη στο τετράδιο λαθών",19,21);
 E("2027-01-16","E","c","Ασκήσεις κώδικα, διαλέξεις 16–23: ταξινόμηση, λίστες, δέντρα, αρχεία",16,23);
 E("2027-01-17","E","l","Ξανά τα αδύναμα κεφάλαια",1,21);
 E("2027-01-17","C","ip","Τεστ σε όλη την ύλη",1,15);
-var T={M:"08:00–09:45",A:"10:00–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
+var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
 var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:25",C:"19:45–20:45"}};
 var CLASSES={
  "2027-01-07":[["11:00–13:00","l","Διάλεξη Γραμμικής Άλγεβρας · Αμφιθέατρο"],["13:00–15:00","d","Τελευταίο φροντιστήριο Διακριτών (όλα τα τμήματα) · Αίθουσα Α1"],["15:00–17:00","ip","Διάλεξη Εισ. στην Πληροφορική · Αμφιθέατρο"],["17:00–18:00","l","Φροντιστήριο Γραμμικής Άλγεβρας · Αμφιθέατρο"]],
@@ -243,7 +244,7 @@ var GYM=["Jump Day (προαιρετικό) ή ξεκούραση","Push","Pull"
 var EXAMS=[["2027-01-09","12:00","Προθεσμία 3ης εργασίας Λ.Σ.","lab"],["2027-01-11","","Εργαστήριο Λογικής Σχεδίασης","ldl"],["2027-01-14","","Εργαστήριο Προγραμματισμού","cl"],["2027-01-15","23:59","Προθεσμία hw3","hw"],["2027-01-18","08:45","Εισαγωγή στον Προγραμματισμό","c"],["2027-01-25","08:45","Γραμμική Άλγεβρα","l"],["2027-01-28","08:45","Διακριτά Μαθηματικά","d"],["2027-02-01","12:00","Εισ. Πληροφορική & Τηλεπικοινωνίες","ip"]];
 var START="2026-12-28",FREEZE="2027-01-17",END="2027-02-01";
 /* ---------- κατάσταση ---------- */
-var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50};
+var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[]};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -267,7 +268,20 @@ function btn(txt,fn,cls,extra){var a={class:"btn "+(cls||""),type:"button",oncli
 function ext(href,txt,cls){return h("a",{class:"btn "+(cls||""),href:href,target:"_blank",rel:"noopener"},txt)}
 function color(s){return"--c:"+SUB[s].c}
 
-function tasks(){return BASE.concat(S.custom).map(function(t){var o=Object.assign({},t);o.from=t.date;o.date=S.moved[t.id]||t.date;return o})}
+var GAPS=[2,7,16],CEXAM={c:"2027-01-18",l:"2027-01-25",d:"2027-01-28",ip:"2027-02-01"},recMemo,recKey;
+/* κατανεμημένη επανάληψη: κάθε νέα ενότητα ξαναβγαίνει μετά από 2, 7 και 16 μέρες */
+function recalls(){
+ var key=JSON.stringify(S.moved);if(key===recKey)return recMemo;
+ var days={},first={};for(var k in CEXAM)first[CEXAM[k]]=true;
+ BASE.forEach(function(t){if(t.type!=="new")return;var d0=S.moved[t.id]||t.date;
+  GAPS.forEach(function(g){var d=shift(d0,g);if(d>END||first[d]||(CEXAM[t.s]&&d>=CEXAM[t.s]))return;
+   var day=days[d]=days[d]||{},it=day[t.s]=day[t.s]||{ch:[],q:[],src:[]};
+   t.ch.forEach(function(c){if(it.ch.indexOf(c)<0)it.ch.push(c)});t.q.split(",").forEach(function(q){if(it.q.indexOf(q)<0)it.q.push(q)});it.src.push(t.id)})});
+ recKey=key;
+ return recMemo=Object.keys(days).sort().map(function(d){return{id:"R"+d,date:d,slot:"R",s:"rv",type:"recall",items:days[d],
+  text:"Χωρίς σημειώσεις: γράψε ό,τι θυμάσαι για το καθένα, μετά τεστ. Ξεκίνα από τα πιο αδύναμα."}})}
+function span(a){a=a.slice().sort(function(x,y){return x-y});var out=[],i=0,j;while(i<a.length){j=i;while(a[j+1]===a[j]+1)j++;out.push(i===j?""+a[i]:a[i]+"–"+a[j]);i=j+1}return out.join(", ")}
+function tasks(){return BASE.concat(S.custom,recalls()).map(function(t){var o=Object.assign({},t);o.from=t.date;o.date=S.moved[t.id]||t.date;return o})}
 function timeOf(day,slot){return(OVR[day]&&OVR[day][slot])||T[slot]||""}
 function mins(s){return s?+s.slice(0,2)*60+ +s.slice(3,5):0}
 function on(day){return tasks().filter(function(t){return t.date===day}).sort(function(a,b){return mins(timeOf(day,a.slot))-mins(timeOf(day,b.slot))})}
@@ -287,15 +301,20 @@ function card(t,showDate){
  var s=SUB[t.s],done=!!S.done[t.id];
  var box=h("input",{type:"checkbox",id:"k"+t.id,onchange:function(){toggle(t,this.checked)}});box.checked=done;
  var meta=h("div",{class:"meta"},showDate?h("span",null,nice(t.date)):null,timeOf(t.date,t.slot)?h("span",null,timeOf(t.date,t.slot)):null,h("span",{class:"tag"},s.n),h("span",{class:"pill "+t.type},TYPES[t.type]),t.from!==t.date?h("span",{class:"pill"},"από "+short(t.from)):null);
- var acts=h("div",{class:"acts"});
+ var acts=h("div",{class:"acts"}),extra=null;
+ if(t.type==="recall"){
+  var wrong=S.errors.filter(function(e){return!e.fixed&&t.items[e.s]});
+  extra=h("div",null,h("div",{class:"chips rec"},Object.keys(t.items).map(function(k){var it=t.items[k],unread=t.date<=today()&&it.src.some(function(id){return!S.done[id]});
+    return ext(Q+"#"+k+"="+it.q.join(","),SUB[k].n+" "+(k==="c"?"διάλ. ":"κεφ. ")+span(it.ch)+(unread?" ⚠":""),"sm")})),
+   wrong.length?h("div",{class:"mut"},"Ξαναλύσε και αυτά τα λάθη: "+wrong.slice(0,3).map(function(e){return e.text}).join(" · ")):null)}
  if(t.q!==undefined)acts.append(ext(Q+"#"+t.s+(t.q?"="+t.q:""),"📝 Τεστ","sm"));
- if(t.type!=="exam"){
+ if(t.type!=="exam"&&t.type!=="recall"){
   acts.append(btn("⏱ Focus",function(){startTimer(t)},"sm"));
   var date=h("input",{type:"date",class:"mv",min:START,max:END,value:t.date,"aria-label":"Μεταφορά σε ημερομηνία",onchange:function(){move(t,this.value)}});
   acts.append(h("details",{class:"more"},h("summary",{class:"btn sm"},"↪ Μεταφορά"),h("div",null,btn("Επόμενη μέρα",function(){move(t,nextDay(t))},"sm"),date,
    S.custom.some(function(c){return c.id===t.id})?btn("Διαγραφή",function(){S.custom=S.custom.filter(function(c){return c.id!==t.id});delete S.done[t.id];delete S.moved[t.id];save();render()},"sm bad"):null)));
  }
- return h("article",{class:"card task "+(done?"done ":"")+(t.type==="exam"?"isexam":""),style:color(t.s)},box,h("div",{class:"grow"},h("label",{for:"k"+t.id},meta,h("div",{class:"t"},t.text)),acts))}
+ return h("article",{class:"card task "+(done?"done ":"")+(t.type==="exam"?"isexam":""),style:color(t.s)},box,h("div",{class:"grow"},h("label",{for:"k"+t.id},meta,h("div",{class:"t"},t.text)),extra,acts))}
 
 function lesson(x){return h("article",{class:"card task lesson",style:color(x[1])},h("div",{class:"ico"},"🏫"),h("div",null,h("div",{class:"meta"},h("span",null,x[0]),h("span",{class:"tag"},SUB[x[1]].n),h("span",{class:"pill"},"Μάθημα")),h("div",{class:"t"},x[2])))}
 function gym(day){var w=dt(day).getDay();return h("article",{class:"card task lesson",style:color("own")},h("div",{class:"ico"},"🏋️"),h("div",{class:"grow"},h("div",{class:"meta"},h("span",null,timeOf(day,"gym")||"17:00–18:10"),h("span",{class:"pill"},"Γυμναστική")),h("div",{class:"t"},GYM[w]),h("div",{class:"acts"},ext(IRON,"Iron Log","sm"))))}
@@ -305,7 +324,7 @@ function timeline(day){
  items.push([mins(timeOf(day,"gym")||"17:00"),gym(day)]);
  items.sort(function(a,b){return a[0]-b[0]});
  return items.map(function(x){return x[1]})}
-function late(){var now=today();return tasks().filter(function(t){return t.date<now&&t.type!=="exam"&&!S.done[t.id]}).sort(function(a,b){return a.date<b.date?-1:1})}
+function late(){var now=today();return tasks().filter(function(t){return t.date<now&&t.type!=="exam"&&t.type!=="recall"&&!S.done[t.id]}).sort(function(a,b){return a.date<b.date?-1:1})}
 function streak(){var d=today(),n=0,all=tasks();
  function full(day){var l=all.filter(function(t){return t.date===day&&t.type!=="exam"});return l.length&&l.every(function(t){return S.done[t.id]})}
  if(full(d))n++;d=shift(d,-1);while(d>=START&&full(d)){n++;d=shift(d,-1)}return n}
@@ -318,7 +337,7 @@ home:function(v){
  var now=today(),all=tasks(),next=EXAMS.filter(function(e){return e[0]>=now})[0];
  var fresh=all.filter(function(t){return t.type==="new"}),fr=ratio(fresh);
  var prac=all.filter(function(t){return(t.type==="ex"||t.type==="past")&&t.from<=FREEZE}),pr=ratio(prac);
- var due=ratio(all.filter(function(t){return t.type!=="exam"&&t.date<now&&t.date<=FREEZE})),behind=due.all-due.n;
+ var due=ratio(all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&t.date<now&&t.date<=FREEZE})),behind=due.all-due.n;
  v.append(h("h3",null,"Προθεσμίες και εξετάσεις"),h("section",{class:"deadlines"},EXAMS.map(function(e){var n=diff(e[0],now);
   return h("button",{type:"button",class:"dl"+(e===next?" next":"")+(n<0?" past":""),style:color(e[3]),onclick:function(){goDay(e[0])}},h("b",null,n>0?String(n):n===0?"!":"✓"),h("small",null,n>1?"μέρες":n===1?"μέρα":n===0?"ΣΗΜΕΡΑ":"πέρασε"),h("span",null,e[2]),h("em",null,nice(e[0])+(e[1]?" · "+e[1]:"")))})));
  var day=clamp(now),dr=ratio(all.filter(function(t){return t.date===day}));
@@ -332,6 +351,8 @@ home:function(v){
   h("div",{class:"card mut"},"Η γραπτή της Λογικής Σχεδίασης (θεωρία) δεν έχει ακόμα ημερομηνία.")];
  var weak=[];COURSES.forEach(function(s){CH[s].forEach(function(c){if(S.conf[s+"-"+c.k]===1)weak.push([s,c])})});
  if(weak.length)side.push(h("h3",null,"Αδύναμα σημεία"),h("div",{class:"card chips"},weak.map(function(w){return ext(Q+"#"+w[0]+"="+w[1].q,SUB[w[0]].n+" · "+w[1].label,"sm")})));
+ var open=S.errors.filter(function(e){return!e.fixed}).length;
+ if(open)side.push(h("div",{class:"card row"},h("span",null,"📕 ",h("b",null,String(open))," ανοιχτά λάθη"),btn("Δες τα",function(){view="courses";var e=S.errors.filter(function(e){return!e.fixed})[0];course=e.s;render()},"sm")));
  var main=[h("h3",null,now<START?"Ξεκινάς "+nice(START):"Σήμερα"),h("div",null,timeline(day))];
  var L=late();if(L.length)main.push(h("details",{class:"card"},h("summary",null,"⏳ Εκκρεμή ("+L.length+")"),btn("Μοίρασέ τα στις επόμενες μέρες",function(){spread(L)},"pri"),L.map(function(t){return card(t,true)})));
  v.append(cols(main,side,"home"));
@@ -372,12 +393,18 @@ plan:function(v){
 courses:function(v){
  v.append(h("div",{class:"tabs"},COURSES.map(function(s){return btn(SUB[s].n,function(){course=s;render()},course===s?"pri":"",{"aria-pressed":course===s})})));
  var s=course,fresh=tasks().filter(function(t){return t.s===s&&t.type==="new"}),r=ratio(fresh);
- v.append(h("div",{class:"card"},h("div",{class:"row"},h("b",null,"Ύλη: "+r.n+"/"+r.all+" ενότητες πλάνου"),ext(Q+"#"+s,"📝 Queasy","sm")),bar(r.p,s),h("div",{class:"mut"},"Βαθμολόγησε κάθε κεφάλαιο μετά τις ασκήσεις. Ό,τι βάλεις 🔴 εμφανίζεται στην Αρχική.")));
+ v.append(h("div",{class:"card"},h("div",{class:"row"},h("b",null,"Ύλη: "+r.n+"/"+r.all+" ενότητες πλάνου"),ext(Q+"#"+s,"📝 Queasy","sm")),bar(r.p,s),h("div",{class:"mut"},"Βαθμολόγησε κάθε κεφάλαιο μετά τις ασκήσεις (🔴 εμφανίζεται στην Αρχική). Το 🔁 δείχνει πότε θα το ξαναθυμηθείς.")));
+ var rec=recalls().filter(function(x){return x.items[s]});
+ var etxt=h("input",{type:"text",id:"newerr",maxlength:160,placeholder:"Τι έκανα λάθος; π.χ. κεφ. 2, ξέχασα…","aria-label":"Νέο λάθος"});
+ v.append(h("details",{class:"card"},h("summary",null,"📕 Τετράδιο λαθών ("+S.errors.filter(function(e){return e.s===s&&!e.fixed}).length+" ανοιχτά)"),
+  h("form",{class:"form",onsubmit:function(e){e.preventDefault();var x=etxt.value.trim();if(!x)return;S.errors.push({id:"e"+Date.now(),s:s,text:x,fixed:false});save();render()}},etxt,h("button",{class:"btn pri"},"+ Λάθος")),
+  S.errors.filter(function(e){return e.s===s}).map(function(e){var c=h("input",{type:"checkbox",onchange:function(){e.fixed=this.checked;save();render()}});c.checked=e.fixed;
+   return h("div",{class:"row err"+(e.fixed?" fixed":"")},h("label",null,c," "+e.text),btn("✕",function(){S.errors=S.errors.filter(function(x){return x.id!==e.id});save();render()},"sm",{"aria-label":"Διαγραφή"}))})));
  var grid=h("div",{class:"chgrid"});v.append(grid);
  CH[s].forEach(function(c){
   var ex=tasks().filter(function(t){return t.s===s&&t.type==="ex"&&t.from<=FREEZE&&t.ch&&t.ch.indexOf(c.k)>-1})[0];
   var t=fresh.filter(function(t){return t.ch.indexOf(c.k)>-1})[0],key=s+"-"+c.k,done=t&&S.done[t.id];
-  grid.append(h("div",{class:"card ch "+(done?"done":""),style:color(s)},h("div",{class:"grow"},h("div",{class:"meta"},h("span",{class:"tag"},c.label),t?h("button",{class:"linkb",type:"button",onclick:function(){goDay(t.date)}},(done?"✓ ":"")+nice(t.date)):null,ex?h("button",{class:"linkb",type:"button",onclick:function(){goDay(ex.date)}},(S.done[ex.id]?"✓ ":"")+"ασκήσεις "+short(ex.date)):null),h("div",{class:"t"},c.t)),
+  grid.append(h("div",{class:"card ch "+(done?"done":""),style:color(s)},h("div",{class:"grow"},h("div",{class:"meta"},h("span",{class:"tag"},c.label),t?h("button",{class:"linkb",type:"button",onclick:function(){goDay(t.date)}},(done?"✓ ":"")+nice(t.date)):null,ex?h("button",{class:"linkb",type:"button",onclick:function(){goDay(ex.date)}},(S.done[ex.id]?"✓ ":"")+"ασκήσεις "+short(ex.date)):null),h("div",{class:"t"},c.t),(function(){var r=rec.filter(function(x){return x.items[s].ch.indexOf(c.k)>-1});return r.length?h("div",{class:"mut"},"🔁 "+r.map(function(x){return(S.done[x.id]?"✓":"")+short(x.date)}).join(" · ")):null})()),
    h("div",{class:"conf"},[["🔴","Δύσκολο"],["🟡","Μέτριο"],["🟢","Το ξέρω"]].map(function(o,i){return h("button",{type:"button",class:S.conf[key]===i+1?"on":"",title:o[1],"aria-label":c.label+": "+o[1],"aria-pressed":S.conf[key]===i+1,onclick:function(){if(S.conf[key]===i+1)delete S.conf[key];else S.conf[key]=i+1;save();render()}},o[0])})),ext(Q+"#"+s+"="+c.q,"Τεστ","sm")))});
 },
 focus:function(v){
@@ -387,7 +414,7 @@ focus:function(v){
  else{var su=h("select",{id:"fsub","aria-label":"Μάθημα"},Object.keys(SUB).map(function(k){return h("option",{value:k},SUB[k].n)}));su.value="c";
   box.append(h("div",{class:"tabs mid"},[25,50,90].map(function(n){return btn(n+"′",function(){S.len=n;save();render()},S.len===n?"pri":"",{"aria-pressed":S.len===n})})),h("div",{class:"form mid"},su,btn("▶ Ξεκίνα",function(){startTimer({s:su.value,text:SUB[su.value].n})},"pri")))}
  var L=h("div"),R=h("div");v.append(h("div",{class:"cols even"},L,R));
- L.append(box);
+ L.append(box,h("div",{class:"card mut"},"Σε κάθε block: 50′ δουλειά, 10′ διάλειμμα χωρίς οθόνη, κινητό σε άλλο δωμάτιο. Κλείσε το block γράφοντας 3 πράγματα που έμαθες."));
  var now=today(),days=[],i,max=60;for(i=6;i>=0;i--){var d=shift(now,-i),l=S.log[d]||{},sum=0,k;for(k in l)sum+=l[k];days.push([d,l,sum]);max=Math.max(max,sum)}
  R.append(h("h3",null,"Τελευταίες 7 μέρες"),h("div",{class:"card chart"},days.map(function(x){return h("div",{class:"col"},h("small",null,x[2]?Math.round(x[2])+"′":""),h("div",{class:"stack"},Object.keys(x[1]).map(function(k){return h("i",{title:SUB[k].n+": "+Math.round(x[1][k])+"′",style:"height:"+(x[1][k]/max*100)+"%;background:"+SUB[k].c})})),h("small",null,WS[dt(x[0]).getDay()]))})));
  var tot={},k2;for(var d2 in S.log)for(k2 in S.log[d2])tot[k2]=(tot[k2]||0)+S.log[d2][k2];
@@ -399,7 +426,7 @@ more:function(v){
  L.append(h("h3",null,"Εξετάσεις και προθεσμίες"));
  EXAMS.forEach(function(e){var n=diff(e[0],now);L.append(h("div",{class:"card row",style:color(e[3])},h("div",null,h("b",null,e[2]),h("div",{class:"mut"},nice(e[0])+(e[1]?" · "+e[1]:""))),h("b",null,n>0?"σε "+n+" μ.":n===0?"ΣΗΜΕΡΑ":"✓")))});
  L.append(h("div",{class:"card mut"},"Η γραπτή της Λογικής Σχεδίασης (θεωρία) δεν έχει ακόμα ημερομηνία εδώ."));
- R.append(h("h3",null,"Για άριστα"),h("div",{class:"card"},h("ul",null,["Πρώτα κλειστό βιβλίο: γράψε ό,τι θυμάσαι, μετά άνοιξε τις διαφάνειες.","Κάθε κεφάλαιο κλείνει με ασκήσεις και τεστ. Τα λάθη τα ξαναλύνεις σε 2–3 μέρες.","Τα παλιά θέματα λύνονται με χρονόμετρο και χωρίς σημειώσεις.","7–9 ώρες ύπνο, ειδικά πριν από εξέταση.","Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."].map(function(x){return h("li",null,x)}))));
+ R.append(h("h3",null,"Πώς δουλεύει το πρόγραμμα"),h("div",{class:"card"},h("ul",null,["Ανάκληση από μνήμης: θυμάσαι πρώτα, κοιτάς μετά. Το ξαναδιάβασμα ξεγελάει.","Κατανεμημένη επανάληψη: κάθε ενότητα ξαναβγαίνει μετά από 2, 7 και 16 μέρες (08:00–08:30).","Ανακατεμένη εξάσκηση: διαφορετικά μαθήματα και είδη ασκήσεων μέσα στη μέρα.","Τετράδιο λαθών (καρτέλα Ύλη): κάθε λάθος το ξαναλύνεις μέχρι να βγει χωρίς βοήθεια.","Τα παλιά θέματα λύνονται με χρονόμετρο και χωρίς σημειώσεις.","7–9 ώρες ύπνο, ειδικά πριν από εξέταση.","Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."].map(function(x){return h("li",null,x)}))));
  var file=h("input",{type:"file",accept:"application/json",hidden:true,onchange:function(){var f=this.files[0];if(!f)return;f.text().then(function(x){var o=JSON.parse(x);if(!o||typeof o.done!=="object")throw 0;load(o);save();theme();render();toast("Η πρόοδος φορτώθηκε")}).catch(function(){toast("Το αρχείο δεν είναι έγκυρο backup")})}});
  R.append(h("h3",null,"Ρυθμίσεις"),h("div",{class:"card tabs"},
   btn("Θέμα: "+{auto:"αυτόματο",light:"φωτεινό",dark:"σκούρο"}[S.theme],function(){S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme];save();theme();render()}),
@@ -469,7 +496,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261224200227",NOTES=["Νέα ειδοποίηση: από εδώ και πέρα θα βλέπεις μήνυμα σε κάθε ενημέρωση.", "Ξαναμοιρασμένο πρόγραμμα: το πολύ 2 κεφάλαια Γραμμικής σε κάθε 2ωρο.", "Χωρίς διπλές ασκήσεις."];
+var BUILD="20261224202330",NOTES=["Νέα καθημερινή «Επανάληψη από μνήμης» 08:00–08:30 (2, 7 και 16 μέρες μετά το διάβασμα).", "Τετράδιο λαθών στην καρτέλα Ύλη.", "Νέες οδηγίες σε κάθε εργασία: κλειστό βιβλίο και ανακατεμένες ασκήσεις.", "Οι πρωινές ώρες άλλαξαν: νέα ύλη 08:30–10:00, εργασίες 10:15–12:30."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
