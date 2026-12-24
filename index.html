@@ -546,8 +546,6 @@ home:function(v){
  box.append(h("div",{class:"daynav"},btn("‹",function(){go(shift(day,-1))},"",{"aria-label":"Προηγούμενη μέρα",disabled:day<=START}),
    h("h2",null,nice(day)+(day===now?" · σήμερα":"")),btn("›",function(){go(shift(day,1))},"",{"aria-label":"Επόμενη μέρα",disabled:day>=END})));
  if(hsel)box.append(h("div",{class:"tabs mid"},btn("↩ "+(now<START?"Πρώτη μέρα":"Σήμερα"),function(){go(base)},"pri sm")));
- else if(now<START)box.append(h("div",{class:"mut center"},"Η πρώτη μέρα του πλάνου"));
- if(dr.all)box.append(h("div",{class:"mut center"},dr.n+" από "+dr.all+" έγιναν"));
  var behind=all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&!S.done[t.id]&&t.date<now&&t.date<=FREEZE}).length;
  if(behind&&!hsel)box.append(h("div",{class:"card note"},"⚠ Έχεις "+behind+" ατσεκάριστα κουτάκια από προηγούμενες μέρες. Πρέπει να βγουν πριν τις 18/1."));
  box.append(h("div",null,timeline(day)));
@@ -686,7 +684,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225010231",NOTES=["Η γυμναστική έχει τώρα και 20 λεπτά για ντους.", "Έφυγε η μπάρα κάτω από την ημερομηνία στην Αρχική."];
+var BUILD="20261225010950",NOTES=["Έφυγαν οι δύο γραμμές κάτω από την ημερομηνία στην Αρχική."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
