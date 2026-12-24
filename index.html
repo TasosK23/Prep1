@@ -94,6 +94,8 @@ li{margin:5px 0}
 .form-q{display:flex;gap:10px;margin-top:10px;cursor:pointer}.form-q input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--ok)}.rec{margin-top:6px}.err{margin-top:8px}.err label{flex:1;cursor:pointer}.err.fixed label{text-decoration:line-through;color:var(--mut)}
 .overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:18px;z-index:20}
 .modal{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:18px 22px;max-width:420px;width:100%;box-shadow:0 20px 60px #0008;max-height:85vh;overflow:auto}
+
+.steps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.steps span{font-size:.8rem;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mut)}.steps span.on{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}.steps span.past{color:var(--ok)}#fsub{width:100%;min-width:0}
 </style>
 </head>
 <body>
@@ -280,8 +282,50 @@ function formCard(s){var f=FORMS[s];
   f.q.map(function(q,i){var c=h("input",{type:"checkbox",onchange:function(){if(this.checked)S.forms[s+i]=1;else delete S.forms[s+i];save();render()}});c.checked=!!S.forms[s+i];
    return h("label",{class:"form-q"},c,h("span",null,h("b",null,q[0]),h("br"),q[1]+" ",h("span",{class:"mut"},(s==="c"?"Διάλ. ":"Κεφ. ")+q[2].join(", "))))}));
  return d}
+
+/* ---------- οδηγούμενη συνεδρία μελέτης ---------- */
+var STEPS=[["🧠 Ανάκληση","Κλειστά όλα. Γράψε ό,τι θυμάσαι: ορισμούς, μεθόδους, ένα παράδειγμα."],
+ ["✏️ Εξάσκηση","Λύσε χωρίς λύσεις. Δοκίμασε κάθε άσκηση τουλάχιστον 10′ μόνος σου και ανακάτεψε τύπους."],
+ ["🔍 Έλεγχος","Σύγκρινε με λύσεις ή διαφάνειες. Γράψε κάθε λάθος στο τετράδιο."],
+ ["🗣 Εξήγηση","Εξήγησε με δικά σου λόγια γιατί δουλεύει η λύση, σαν να τη μαθαίνεις σε άλλον."]];
+var LENS={25:[3,17,3,2],50:[5,35,7,3],90:[10,60,15,5]},pick="";
+function stepTimer(base,i){var sec=LENS[base.len][i]*60;S.timer=Object.assign({},base,{step:i,total:sec,end:Date.now()+sec*1000,paused:null,brk:false});save()}
+function startTimer(t){if((S.timer&&!S.timer.brk||S.pending)&&!confirm("Υπάρχει ανοιχτή συνεδρία. Να ξεκινήσει νέα;"))return;if(S.timer)stop(true,true);audio();S.pending=null;
+ stepTimer({s:t.s,task:t.id||"",kind:t.type||"ex",q:t.q||"",label:SUB[t.s].n+" · "+t.text,len:LENS[S.len]?S.len:50,notes:{}},0);view="focus";render();scrollTo(0,0)}
+function nextStep(){var t=S.timer;if(!t||t.brk)return;stop(true,true);
+ if(t.step<3)stepTimer(t,t.step+1);else{S.pending={s:t.s,task:t.task,label:t.label,len:t.len};save()}render()}
+function openErrors(s){var L=S.errors.filter(function(e){return e.s===s&&!e.fixed});
+ return h("div",{class:"card"},h("b",null,"📕 Λάθη για ξαναλύσιμο: "+SUB[s].n),L.length?L.map(function(e){return h("label",{class:"form-q"},h("input",{type:"checkbox",onchange:function(){e.fixed=true;save();render()}}),h("span",null,e.text))}):h("div",{class:"mut"},"Κανένα ανοιχτό."),L.length?h("div",{class:"mut"},"Τσέκαρε μόνο όσα έλυσες χωρίς βοήθεια."):null)}
+function sessionView(v){
+ var t=S.timer,L=h("div"),R=h("div"),subj="c";v.append(h("div",{class:"cols even"},L,R));
+ if(t&&t.brk){subj=t.s;L.append(h("div",{class:"card center"},h("div",{class:"mut"},"Διάλειμμα: σήκω, χωρίς οθόνη"),h("div",{id:"clock",class:"clock"},fmt(left())),h("div",{class:"tabs mid"},btn("Τέλος διαλείμματος",function(){stop(false)},"pri"))))}
+ else if(t){subj=t.s;var i=t.step||0;
+  var area=h("textarea",{rows:6,"aria-label":STEPS[i][0],placeholder:i===0?"Από μνήμης…":i===3?"Γιατί δουλεύει…":"Πρόχειρες σημειώσεις…",oninput:function(){t.notes[i]=this.value;save()}});area.value=t.notes[i]||"";
+  var err=h("input",{type:"text",placeholder:"Τι έκανα λάθος και γιατί","aria-label":"Νέο λάθος"});
+  L.append(h("div",{class:"card center"},h("div",{class:"mut"},t.label),h("div",{class:"steps"},STEPS.map(function(x,n){return h("span",{class:n===i?"on":n<i?"past":""},x[0])})),h("div",{id:"clock",class:"clock"},fmt(left())),
+    h("p",null,i===1&&t.kind==="new"?"Διάβασε ένα μικρό κομμάτι, κλείσ' το και λύσε άσκηση πάνω του πριν πας στο επόμενο.":STEPS[i][1]),
+    h("div",{class:"tabs mid"},btn(t.paused!=null?"▶ Συνέχεια":"⏸ Παύση",pause),btn(i<3?"Επόμενο βήμα ▶":"Ολοκλήρωση ✓",nextStep,"pri"),btn("Ακύρωση",function(){if(confirm("Να σταματήσει η συνεδρία;"))stop(true)}))),
+   h("div",{class:"card"},area,i===2?h("form",{class:"form",onsubmit:function(e){e.preventDefault();var x=err.value.trim();if(!x)return;S.errors.push({id:"e"+Date.now(),s:t.s,text:x,fixed:false});save();render();toast("Μπήκε στο τετράδιο λαθών")}},err,h("button",{class:"btn pri"},"+ Λάθος")):null,
+    t.q&&(i===0||i===2)?h("div",{class:"tabs"},ext(Q+"#"+t.s+"="+t.q,"📝 Τεστ στο Queasy")):null))}
+ else if(S.pending){var p=S.pending;subj=p.s;var hard=h("input",{type:"text",placeholder:"Τι με δυσκόλεψε (προαιρετικό)","aria-label":"Τι με δυσκόλεψε"}),task=tasks().filter(function(x){return x.id===p.task})[0];
+  var dn=h("input",{type:"checkbox"});
+  var finish=function(rate){var x=hard.value.trim();S.sessions.push({d:today(),s:p.s,label:p.label,rate:rate,hard:x});if(x&&rate<3)S.errors.push({id:"e"+Date.now(),s:p.s,text:x,fixed:false});if(task&&dn.checked)S.done[task.id]=Date.now();
+   S.pending=null;var b=(p.len>=50?10:5)*60;S.timer={s:p.s,label:"Διάλειμμα",total:b,end:Date.now()+b*1000,paused:null,brk:true};save();render()};
+  L.append(h("div",{class:"card"},h("b",null,"Πώς πήγε; Μπορείς να το λύσεις μόνος σου;"),h("div",{class:"mut"},p.label),h("div",{class:"form"},hard),task?h("label",{class:"form-q"},dn,h("span",null,"Ολοκλήρωσα την εργασία του πλάνου")):null,
+   h("div",{class:"tabs"},btn("🔴 Όχι ακόμα",function(){finish(1)}),btn("🟡 Με βοήθεια",function(){finish(2)}),btn("🟢 Ναι",function(){finish(3)}))))}
+ else{var day=clamp(today()),list=on(day).filter(function(x){return!S.done[x.id]&&SUB[x.s]&&["new","ex","past","rev"].indexOf(x.type)>-1});
+  var sel_=h("select",{id:"fsub","aria-label":"Τι θα μελετήσεις",onchange:function(){pick=this.value;render()}},
+   list.map(function(x){return h("option",{value:x.id},SUB[x.s].n+" · "+x.text.slice(0,60))}),COURSES.map(function(k){return h("option",{value:"s:"+k},"Ελεύθερη μελέτη: "+SUB[k].n)}));
+  if(pick&&[].some.call(sel_.options,function(o){return o.value===pick}))sel_.value=pick;
+  var cur=function(){var val=sel_.value;return val.indexOf("s:")===0?{s:val.slice(2),text:"Ελεύθερη μελέτη"}:list.filter(function(x){return x.id===val})[0]};subj=cur().s;
+  L.append(h("div",{class:"card"},h("b",null,day===today()?"Τι θα μελετήσεις τώρα;":"Πρώτη μέρα του πλάνου: "+nice(day)),h("div",{class:"form"},sel_),
+    h("div",{class:"tabs"},[25,50,90].map(function(n){return btn(n+"′",function(){S.len=n;save();render()},S.len===n?"pri":"",{"aria-pressed":S.len===n})})),
+    h("ol",null,STEPS.map(function(x,n){return h("li",null,x[0]+" · "+(LENS[S.len]||LENS[50])[n]+"′")})),
+    btn("▶ Ξεκίνα συνεδρία",function(){startTimer(cur())},"pri")),h("div",{class:"card mut"},"Πριν ξεκινήσεις: κινητό σε άλλο δωμάτιο."))}
+ var last=S.sessions.slice(-5).reverse();
+ R.append(openErrors(subj),h("h3",null,"Τελευταίες συνεδρίες"),h("div",{class:"card"},last.length?last.map(function(x){return h("div",{class:"row"},h("span",null,["🔴","🟡","🟢"][x.rate-1]+" "+SUB[x.s].n+(x.hard?": "+x.hard:"")),h("small",{class:"mut"},short(x.d)))}):h("div",{class:"mut"},"Εδώ θα βλέπεις αν μπορείς να λύσεις μόνος σου, όχι μόνο πόση ώρα διάβασες.")))}
 /* ---------- κατάσταση ---------- */
-var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{}};
+var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -380,14 +424,13 @@ home:function(v){
  v.append(h("h3",null,"Προθεσμίες και εξετάσεις"),h("section",{class:"deadlines"},EXAMS.map(function(e){var n=diff(e[0],now);
   return h("button",{type:"button",class:"dl"+(e===next?" next":"")+(n<0?" past":""),style:color(e[3]),onclick:function(){goDay(e[0])}},h("b",null,n>0?String(n):n===0?"!":"✓"),h("small",null,n>1?"μέρες":n===1?"μέρα":n===0?"ΣΗΜΕΡΑ":"πέρασε"),h("span",null,e[2]),h("em",null,nice(e[0])+(e[1]?" · "+e[1]:"")))})));
  var day=clamp(now),dr=ratio(all.filter(function(t){return t.date===day}));
- var week=0,i;for(i=0;i<7;i++){var l=S.log[shift(now,-i)];if(l)for(var k in l)week+=l[k]}
+ var week=S.sessions.filter(function(x){return x.d>shift(now,-7)}).length;
  var side=[h("h3",null,"Πρόοδος"),h("div",{class:"grid stats"},
   h("div",{class:"card center"},ring(dr.p,day===now?"σήμερα":short(day)),h("div",{class:"mut"},dr.n+"/"+dr.all+" εργασίες")),
   h("div",{class:"card center"},ring(fr.p,"νέα ύλη"),h("div",{class:"mut"},fr.n+"/"+fr.all+" ενότητες")),
   h("div",{class:"card center"},ring(pr.p,"ασκήσεις"),h("div",{class:"mut"},pr.n+"/"+pr.all+" ως 17/1"))),
-  h("div",{class:"card row"},h("span",null,"🔥 ",h("b",null,String(streak()))," μέρες στη σειρά"),h("span",null,"⏱ ",h("b",null,(week/60).toFixed(1)+"ω")," focus 7 ημερών")),
-  h("div",{class:"card note"},h("b",null,"Πριν τις 18/1: όλη η ύλη και ασκήσεις σε όλα. "),now<=FREEZE?(behind>0?"⚠ Είσαι "+behind+" εργασίες πίσω.":"Είσαι εντός πλάνου."):"Τώρα μόνο ασκήσεις και επανάληψη."),
-  h("div",{class:"card mut"},"Η γραπτή της Λογικής Σχεδίασης (θεωρία) δεν έχει ακόμα ημερομηνία.")];
+  h("div",{class:"card row"},h("span",null,"🔥 ",h("b",null,String(streak()))," μέρες στη σειρά"),h("span",null,"⏱ ",h("b",null,String(week))," συνεδρίες σε 7 ημέρες")),
+  h("div",{class:"card note"},h("b",null,"Πριν τις 18/1: όλη η ύλη και ασκήσεις σε όλα. "),now<=FREEZE?(behind>0?"⚠ Είσαι "+behind+" εργασίες πίσω.":"Είσαι εντός πλάνου."):"Τώρα μόνο ασκήσεις και επανάληψη.")];
  var weak=[];COURSES.forEach(function(s){CH[s].forEach(function(c){if(S.conf[s+"-"+c.k]===1)weak.push([s,c])})});
  if(weak.length)side.push(h("h3",null,"Αδύναμα σημεία"),h("div",{class:"card chips"},weak.map(function(w){return ext(Q+"#"+w[0]+"="+w[1].q,SUB[w[0]].n+" · "+w[1].label,"sm")})));
  var open=S.errors.filter(function(e){return!e.fixed}).length;
@@ -448,25 +491,11 @@ courses:function(v){
   grid.append(h("div",{class:"card ch "+(done?"done":""),style:color(s)},h("div",{class:"grow"},h("div",{class:"meta"},h("span",{class:"tag"},c.label),(KNOWN[s]||[]).indexOf(c.k)>-1?h("span",{class:"pill"},"ήδη διαβασμένο"):null,t?h("button",{class:"linkb",type:"button",onclick:function(){goDay(t.date)}},(done?"✓ ":"")+nice(t.date)):null,ex?h("button",{class:"linkb",type:"button",onclick:function(){goDay(ex.date)}},(S.done[ex.id]?"✓ ":"")+"ασκήσεις "+short(ex.date)):null),h("div",{class:"t"},c.t),(function(){var r=rec.filter(function(x){return x.items[s].ch.indexOf(c.k)>-1});return r.length?h("div",{class:"mut"},"🔁 "+r.map(function(x){return(S.done[x.id]?"✓":"")+short(x.date)}).join(" · ")):null})()),
    h("div",{class:"conf"},[["🔴","Δύσκολο"],["🟡","Μέτριο"],["🟢","Το ξέρω"]].map(function(o,i){return h("button",{type:"button",class:S.conf[key]===i+1?"on":"",title:o[1],"aria-label":c.label+": "+o[1],"aria-pressed":S.conf[key]===i+1,onclick:function(){if(S.conf[key]===i+1)delete S.conf[key];else S.conf[key]=i+1;save();render()}},o[0])})),ext(Q+"#"+s+"="+c.q,"Τεστ","sm")))});
 },
-focus:function(v){
- var t=S.timer,clock=h("div",{id:"clock",class:"clock"},fmt(t?left():S.len*60));
- var box=h("div",{class:"card center"},h("div",{class:"mut"},t?(t.brk?"Διάλειμμα":t.label):"Χωρίς κινητό, ένα θέμα τη φορά"),clock);
- if(t)box.append(h("div",{class:"tabs mid"},btn(t.paused!=null?"▶ Συνέχεια":"⏸ Παύση",pause,"pri"),btn("⏹ Τέλος",function(){stop(true)})));
- else{var su=h("select",{id:"fsub","aria-label":"Μάθημα"},Object.keys(SUB).map(function(k){return h("option",{value:k},SUB[k].n)}));su.value="c";
-  box.append(h("div",{class:"tabs mid"},[25,50,90].map(function(n){return btn(n+"′",function(){S.len=n;save();render()},S.len===n?"pri":"",{"aria-pressed":S.len===n})})),h("div",{class:"form mid"},su,btn("▶ Ξεκίνα",function(){startTimer({s:su.value,text:SUB[su.value].n})},"pri")))}
- var L=h("div"),R=h("div");v.append(h("div",{class:"cols even"},L,R));
- L.append(box,h("div",{class:"card mut"},"Σε κάθε block: 50′ δουλειά, 10′ διάλειμμα χωρίς οθόνη, κινητό σε άλλο δωμάτιο. Κλείσε το block γράφοντας 3 πράγματα που έμαθες."));
- var now=today(),days=[],i,max=60;for(i=6;i>=0;i--){var d=shift(now,-i),l=S.log[d]||{},sum=0,k;for(k in l)sum+=l[k];days.push([d,l,sum]);max=Math.max(max,sum)}
- R.append(h("h3",null,"Τελευταίες 7 μέρες"),h("div",{class:"card chart"},days.map(function(x){return h("div",{class:"col"},h("small",null,x[2]?Math.round(x[2])+"′":""),h("div",{class:"stack"},Object.keys(x[1]).map(function(k){return h("i",{title:SUB[k].n+": "+Math.round(x[1][k])+"′",style:"height:"+(x[1][k]/max*100)+"%;background:"+SUB[k].c})})),h("small",null,WS[dt(x[0]).getDay()]))})));
- var tot={},k2;for(var d2 in S.log)for(k2 in S.log[d2])tot[k2]=(tot[k2]||0)+S.log[d2][k2];
- var keys=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a]});
- R.append(h("div",{class:"card"},keys.length?keys.map(function(k){return h("div",{class:"row"},h("span",{class:"tag",style:color(k)},SUB[k].n),h("b",null,(tot[k]/60).toFixed(1)+" ώρες"))}):h("div",{class:"mut"},"Ο χρόνος ανά μάθημα θα φαίνεται εδώ μόλις κάνεις το πρώτο focus.")));
-},
+focus:function(v){sessionView(v)},
 more:function(v){
  var now=today(),L=h("div"),R=h("div");v.append(h("div",{class:"cols even"},L,R));
  L.append(h("h3",null,"Εξετάσεις και προθεσμίες"));
  EXAMS.forEach(function(e){var n=diff(e[0],now);L.append(h("div",{class:"card row",style:color(e[3])},h("div",null,h("b",null,e[2]),h("div",{class:"mut"},nice(e[0])+(e[1]?" · "+e[1]:""))),h("b",null,n>0?"σε "+n+" μ.":n===0?"ΣΗΜΕΡΑ":"✓")))});
- L.append(h("div",{class:"card mut"},"Η γραπτή της Λογικής Σχεδίασης (θεωρία) δεν έχει ακόμα ημερομηνία εδώ."));
  R.append(howto(),h("h3",null,"Πώς δουλεύει το πρόγραμμα"),h("div",{class:"card"},h("ul",null,["Ανάκληση από μνήμης: θυμάσαι πρώτα, κοιτάς μετά. Το ξαναδιάβασμα ξεγελάει.","Κατανεμημένη επανάληψη: κάθε ενότητα ξαναβγαίνει μετά από 2, 7 και 16 μέρες (08:00–08:30).","Ανακατεμένη εξάσκηση: διαφορετικά μαθήματα και είδη ασκήσεων μέσα στη μέρα.","Τετράδιο λαθών (καρτέλα Ύλη): κάθε λάθος το ξαναλύνεις μέχρι να βγει χωρίς βοήθεια.","Τα παλιά θέματα λύνονται με χρονόμετρο και χωρίς σημειώσεις, και διορθώνονται αμέσως.","Εξήγησε με δικά σου λόγια γιατί ισχύει κάθε βήμα μιας λύσης.","Βίντεο μόνο στο σημείο που κόλλησες, με παύση πριν από κάθε λύση. Το ξαναδιάβασμα και η υπογράμμιση βοηθούν λίγο.","7–9 ώρες ύπνο, ειδικά πριν από εξέταση.","Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."].map(function(x){return h("li",null,x)}))));
  var file=h("input",{type:"file",accept:"application/json",hidden:true,onchange:function(){var f=this.files[0];if(!f)return;f.text().then(function(x){var o=JSON.parse(x);if(!o||typeof o.done!=="object")throw 0;load(o);save();theme();render();toast("Η πρόοδος φορτώθηκε")}).catch(function(){toast("Το αρχείο δεν είναι έγκυρο backup")})}});
  R.append(h("h3",null,"Ρυθμίσεις"),h("div",{class:"card tabs"},
@@ -503,8 +532,6 @@ function fmt(s){return("0"+Math.floor(s/60)).slice(-2)+":"+("0"+s%60).slice(-2)}
 var ac;
 function audio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
 function beep(){try{[0,.35,.7].forEach(function(d){var o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.15;o.start(ac.currentTime+d);o.stop(ac.currentTime+d+.2)})}catch(e){}if(navigator.vibrate)navigator.vibrate([200,100,200])}
-function startTimer(t){if(S.timer&&!confirm("Τρέχει ήδη χρονόμετρο. Να ξεκινήσει νέο;"))return;if(S.timer)stop(true,true);audio();
- S.timer={s:t.s,label:SUB[t.s].n+" · "+t.text,total:S.len*60,end:Date.now()+S.len*60000,paused:null,brk:false};save();view="focus";render();scrollTo(0,0)}
 function pause(){var t=S.timer;audio();if(t.paused!=null){t.end=Date.now()+t.paused*1000;t.paused=null}else t.paused=left();save();render()}
 function stop(logIt,quiet){var t=S.timer;if(!t)return;
  if(logIt&&!t.brk){var m=(t.total-left())/60;if(m>=1){var d=today();S.log[d]=S.log[d]||{};S.log[d][t.s]=(S.log[d][t.s]||0)+m}}
@@ -513,9 +540,9 @@ var TITLE=document.title;
 function tick(){var t=S.timer,p=document.getElementById("mini");
  if(!t){p.hidden=true;return}
  var s=left();
- if(s<=0&&t.paused==null){var was=t.brk,len=t.total;beep();stop(true,true);
-  if(was)toast("Τέλος διαλείμματος. Πάμε!");else{var b=(len>=3000?10:5)*60;S.timer={s:t.s,label:"Διάλειμμα",total:b,end:Date.now()+b*1000,paused:null,brk:true};save();toast("Μπράβο! Διάλειμμα "+b/60+"′")}
-  render();return}
+ if(s<=0&&t.paused==null){beep();
+  if(t.brk){stop(false,true);toast("Τέλος διαλείμματος. Πάμε!");render()}else{toast(t.step<3?"Επόμενο βήμα: "+STEPS[t.step+1][0]:"Τέλος συνεδρίας");nextStep()}
+  return}
  document.title=fmt(s)+" · Prep1";
  var c=document.getElementById("clock");if(c)c.textContent=fmt(s);
  p.hidden=view==="focus";p.textContent=(t.brk?"☕ ":"⏱ ")+fmt(s)}
@@ -524,7 +551,7 @@ function tick(){var t=S.timer,p=document.getElementById("mini");
 var toastT;
 function toast(x){var e=document.getElementById("toast");e.textContent=x;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},3000)}
 function theme(){var r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme)}
-var NAV=[["home","🏠","Αρχική"],["day","🗓","Ημέρα"],["plan","📆","Πλάνο"],["courses","📚","Ύλη"],["focus","⏱","Focus"],["more","⚙️","Άλλα"]];
+var NAV=[["home","🏠","Αρχική"],["day","🗓","Ημέρα"],["plan","📆","Πλάνο"],["courses","📚","Ύλη"],["focus","⏱","Μελέτη"],["more","⚙️","Άλλα"]];
 function render(){
  var n=document.getElementById("nav");n.textContent="";
  NAV.forEach(function(x){n.append(h("button",{type:"button","aria-current":view===x[0]?"page":null,onclick:function(){view=x[0];render();scrollTo(0,0)}},h("span",null,x[1]),h("small",null,x[2])))});
@@ -537,7 +564,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261224223407",NOTES=["Προστέθηκε η εξέταση Λογικής Σχεδίασης στις 5/2, με επανάληψη 1–4/2."];
+var BUILD="20261224235840",NOTES=["Η καρτέλα Focus έγινε «Μελέτη»: συνεδρία σε 4 βήματα (ανάκληση, εξάσκηση, έλεγχος λαθών, εξήγηση).", "Διορθώθηκε το μήνυμα ότι η Λογική Σχεδίαση δεν έχει ημερομηνία."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
