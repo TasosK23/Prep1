@@ -60,7 +60,7 @@ d("2027-01-03",["A","lab","Β1: implementation, slack, πόροι, συχνότ�
 d("2027-01-04",["A","hw","Συνέχεια solver, έλεγξέ τον με το --check"],["B","lab","Μέρος Β2: BCD incrementer σε VHDL"],["C","ip","Κεφ. 1–3","ip","1,2,3"]);
 d("2027-01-05",["A","hw","Ταχύτητα: πώς ψάχνεις στο λεξικό και με ποια σειρά γεμίζεις"],["B","lab","Β2: testbench, χρονισμός, πόροι"],["C","l","Κεφ. 10–12","l","10,11,12"]);
 d("2027-01-06",["A","hw","Δοκιμές στα μεγάλα πλέγματα"],["B","lab","Αναφορά και screenshots"],["C","d","Κεφ. 3–4 (επαγωγή, πολυπλοκότητα)","d","3,4"]);
-d("2027-01-07",["B","lab","Τελικός έλεγχος, zip και υποβολή της 3ης εργασίας"],["C","d","Κεφ. 5 (απαρίθμηση)","d","5"]);
+d("2027-01-07",["A","lab","Τελικός έλεγχος, zip και υποβολή της 3ης εργασίας"],["C","d","Κεφ. 5 (απαρίθμηση)","d","5"]);
 d("2027-01-08",["B","hw","Σχόλια, README, valgrind, warnings"],["C","l","Κεφ. 13–15","l","13,14,15"]);
 d("2027-01-09",["A","lab","Προθεσμία 3ης εργασίας στις 12:00: επιβεβαίωσε ότι ανέβηκε"],["B","ldl","Lab 1–4 ξανά από το μηδέν στο Vivado, με testbench"],["C","d","Κεφ. 6–7 (συνδυασμοί, εγκλεισμός–αποκλεισμός)","d","6,7"]);
 d("2027-01-10",["A","ldl","Πρόβα εξέτασης με χρονόμετρο: FSM ή μετρητής, testbench, προσομοίωση"],["B","ldl","Διαφάνειες εργαστηρίου 1–7 και τα λάθη της πρόβας","ld","7,8"]);
@@ -87,6 +87,15 @@ d("2027-01-30",["A","ip","Επανάληψη κεφ. 6–10","ip","6,7,8,9,10"],
 d("2027-01-31",["A","ip","Τεστ σε όλη την ύλη και λάθη","ip",""],["B","ip","Ελαφριά επανάληψη"]);
 d("2027-02-01",["X","ip","ΕΞΕΤΑΣΗ Εισαγωγή στην Πληροφορική, 12:00"]);
 
+/* classes in the last two teaching days: [time, subject, text] */
+var CLASSES={
+ "2027-01-07":[["11:00–13:00","l","Διάλεξη Γραμμικής Άλγεβρας · Αμφιθέατρο"],["13:00–15:00","d","Τελευταίο φροντιστήριο Διακριτών (όλα τα τμήματα, όλη η ύλη) · Αίθουσα Α1"],["15:00–17:00","ip","Διάλεξη Εισ. στην Πληροφορική · Αμφιθέατρο"],["17:00–18:00","l","Φροντιστήριο Γραμμικής Άλγεβρας · Αμφιθέατρο"]],
+ "2027-01-08":[["09:00–11:00","c","Διάλεξη Εισ. στον Προγραμματισμό · Αμφιθέατρο / Α2"],["11:00–13:00","ld","Διάλεξη Λογικής Σχεδίασης · Αμφιθέατρο"]]};
+/* per-day time changes around classes */
+var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:25",C:"19:45–20:30"}};
+function time(day,slot){return (OVR[day]&&OVR[day][slot])||T[slot]||""}
+function mins(s){return s?+s.slice(0,2)*60+ +s.slice(3,5):0}
+function lesson(x){var s=SUB[x[1]],c=el("div","card task");c.style.setProperty("--c",s[1]);var b=el("div");b.appendChild(el("div","time",x[0]));b.appendChild(el("div","tag","🏫 "+s[0]));b.appendChild(el("div",null,x[2]));c.appendChild(b);return c}
 var GYM=["Jump Day (προαιρετικό) ή ξεκούραση","Push","Pull","Leg A","Push","Pull","Leg B"];
 var EXAMS=[["2027-01-09","Προθεσμία 3ης εργασίας Λογ. Σχεδίασης (12:00 το μεσημέρι)"],["2027-01-11","Εργαστήριο Λογικής Σχεδίασης"],["2027-01-14","Εργαστήριο Προγραμματισμού"],["2027-01-15","Προθεσμία hw3 (23:59)"],["2027-01-18","Εισαγωγή στον Προγραμματισμό · 8:45"],["2027-01-25","Γραμμική Άλγεβρα · 8:45"],["2027-01-28","Διακριτά Μαθηματικά · 8:45"],["2027-02-01","Εισ. Πληροφορική & Τηλεπικοινωνίες · 12:00"]];
 var WD=["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
@@ -106,14 +115,14 @@ function task(day,i,showDate){
   var box=el("input");box.type="checkbox";box.id=k;box.checked=!!done[k];
   box.onchange=function(){if(box.checked)done[k]=1;else delete done[k];save();render()};
   var body=el("div"),lab=el("label");lab.htmlFor=k;
-  lab.appendChild(el("div","time",(showDate?nice(day)+" · ":"")+(T[t[0]]||"")));
+  lab.appendChild(el("div","time",(showDate?nice(day)+" · ":"")+time(day,t[0])));
   lab.appendChild(el("div","tag",s[0]));lab.appendChild(el("div","t",t[2]));body.appendChild(lab);
   if(t[3]!==undefined){var l=el("div","links");l.appendChild(link(Q+"#"+t[3]+(t[4]?"="+t[4]:""),"📝 Κάνε τεστ στο Queasy"));body.appendChild(l)}
   c.appendChild(box);c.appendChild(body);return c;
 }
 function gym(day){
   var w=dt(day).getDay(),c=el("div","card");
-  c.appendChild(el("div","time","17:00–18:10"));c.appendChild(el("strong",null,"🏋️ "+GYM[w]));
+  c.appendChild(el("div","time",time(day,"gym")||"17:00–18:10"));c.appendChild(el("strong",null,"🏋️ "+GYM[w]));
   var l=el("div","links");l.appendChild(link(IRON,"Άνοιξε το Iron Log"));c.appendChild(l);return c;
 }
 var V={
@@ -122,8 +131,9 @@ var V={
   function nav(t,j){var b=el("button",null,t);b.disabled=!DAYS[j];b.onclick=function(){sel=DAYS[j];render()};return b}
   r.appendChild(nav("‹",i-1));r.appendChild(el("h2",null,nice(sel)+(sel===today?" · σήμερα":"")));r.appendChild(nav("›",i+1));v.appendChild(r);
   var n=P[sel].filter(function(_,k){return done[id(sel,k)]}).length,bar=el("div","bar"),f=el("i");f.style.width=n/P[sel].length*100+"%";bar.appendChild(f);v.appendChild(bar);
-  var order={X:0,A:1,B:2,C:4},items=P[sel].map(function(t,k){return [order[t[0]],task(sel,k)]});
-  items.push([3,gym(sel)]);items.sort(function(a,b){return a[0]-b[0]});items.forEach(function(x){v.appendChild(x[1])});
+  var items=P[sel].map(function(t,k){return [mins(time(sel,t[0])),task(sel,k)]});
+  (CLASSES[sel]||[]).forEach(function(x){items.push([mins(x[0]),lesson(x)])});
+  items.push([mins(time(sel,"gym")||"17:00"),gym(sel)]);items.sort(function(a,b){return a[0]-b[0]});items.forEach(function(x){v.appendChild(x[1])});
   var free=el("div","card");free.appendChild(el("div","time","από 20:30"));free.appendChild(el("strong",null,"🎮 Δικός σου χρόνος"));free.appendChild(el("div","mut","Χωρίς ενοχές. Είναι μέρος του προγράμματος."));v.appendChild(free);
   var late=[];DAYS.forEach(function(day){if(day<today&&day<sel)P[day].forEach(function(t,k){if(t[0]!=="X"&&!done[id(day,k)])late.push([day,k])})});
   if(late.length){var det=el("details","card");det.appendChild(el("summary",null,"⏳ Εκκρεμή από προηγούμενες μέρες ("+late.length+")"));late.forEach(function(x){det.appendChild(task(x[0],x[1],true))});v.appendChild(det)}
@@ -134,6 +144,7 @@ var V={
     var n=P[day].filter(function(_,k){return done[id(day,k)]}).length;
     var names=P[day].map(function(t){return SUB[t[1]][0]}).filter(function(x,i,a){return a.indexOf(x)===i});
     det.appendChild(el("summary",null,nice(day)+" · "+n+"/"+P[day].length+" · "+names.join(", ")));
+    (CLASSES[day]||[]).forEach(function(x){det.appendChild(lesson(x))});
     P[day].forEach(function(_,k){det.appendChild(task(day,k))});v.appendChild(det);
   });
  },
