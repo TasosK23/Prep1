@@ -124,8 +124,8 @@ function quiz(s,chs){return chs.map(function(k){return CH[s].filter(function(c){
 /* νέα ύλη: διάβασμα και αμέσως ασκήσεις στα ίδια κεφάλαια */
 function N(date,slot,s,a,b){var chs=range(a,b),one=a===b;
  var name=s==="c"?(one?"Διάλεξη "+a:"Διαλέξεις "+a+"–"+b):(one?"Κεφ. "+a:"Κεφ. "+a+"–"+b);
- var after={c:"γράψε κώδικα με τα ίδια θέματα",ld:"ασκήσεις του κεφαλαίου στο χαρτί",l:"ασκήσεις στο χαρτί",d:"ασκήσεις στο χαρτί",ip:"τεστ"}[s];
- add(date,slot,s,"new",name+": διάβασμα και μετά "+after,chs,quiz(s,chs))}
+ var how={c:"διάβασμα και εκτέλεση των παραδειγμάτων",ld:"διάβασμα θεωρίας και λυμένων παραδειγμάτων",l:"διάβασμα θεωρίας και λυμένων παραδειγμάτων",d:"διάβασμα θεωρίας και λυμένων παραδειγμάτων",ip:"διάβασμα και τεστ"}[s];
+ add(date,slot,s,"new",name+": "+how,chs,quiz(s,chs))}
 function E(date,slot,s,text,a,b){var chs=a?range(a,b):null;add(date,slot,s,"ex",text,chs,chs?quiz(s,chs):undefined)}
 function W(date,slot,s,text){add(date,slot,s,"work",text)}
 function X(date,slot,s,text){add(date,slot,s,"exam",text)}

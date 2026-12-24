@@ -1,5 +1,5 @@
 /* network first, cache μόνο για χωρίς σύνδεση */
-var C="prep1-v4",F=["./","index.html","manifest.json","logo-192.png","logo-512.png","logo.svg"];
+var C="prep1-v5",F=["./","index.html","manifest.json","logo-192.png","logo-512.png","logo.svg"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}));self.skipWaiting()});
 self.addEventListener("activate",function(e){e.waitUntil(self.clients.claim())});
 self.addEventListener("fetch",function(e){if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin)return;
