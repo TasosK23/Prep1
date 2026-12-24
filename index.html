@@ -97,6 +97,18 @@ li{margin:5px 0}
 
 .steps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.steps span{font-size:.8rem;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--mut)}.steps span.on{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}.steps span.past{color:var(--ok)}#fsub{width:100%;min-width:0}
 .study{max-width:640px;margin:0 auto}.why{border-left:3px solid var(--acc);padding-left:10px;margin:10px 0}.study h2{margin:8px 0}
+#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.card{transition:border-color .2s,transform .2s,box-shadow .2s}
+@media (hover:hover){.task:hover,.dl:hover{transform:translateY(-2px);box-shadow:0 8px 24px #0b102026}}
+.btn{transition:border-color .15s,transform .1s,filter .15s}.btn:active:not(:disabled){transform:scale(.97)}.btn.pri:hover{filter:brightness(1.08)}
+#view.enter{animation:enter .25s ease-out}@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.subj{display:block;width:100%;background:none;border:0;padding:4px 0;font:inherit;color:var(--txt);text-align:left;cursor:pointer}.subj .bar{margin:3px 0}.subj:hover .tag{text-decoration:underline}
+.ahead>summary{cursor:pointer;font-weight:600}.pill.early{border-color:var(--ok);color:var(--ok)}
+#toast button{font:inherit;font-weight:700;margin-left:12px;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer}
+@media (prefers-reduced-motion:reduce){#view.enter{animation:none}.task:hover,.dl:hover{transform:none}}
+@media (min-width:700px){.deadlines{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1000px){.deadlines{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (min-width:1600px){.deadlines{grid-template-columns:repeat(9,minmax(0,1fr))}.dl span{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -288,12 +300,13 @@ function formCard(s){var f=FORMS[s];
 var EXAMLEN={c:135},skip=0;
 function examMin(s){return EXAMLEN[s]||120}
 function why(x){return h("div",{class:"mut why"},"Γιατί: "+x)}
-function queue(){var day=clamp(today());return on(day).filter(function(t){return!S.done[t.id]&&["recall","new","ex","past","rev"].indexOf(t.type)>-1})}
+function studyable(t){return["recall","new","ex","past","rev"].indexOf(t.type)>-1}
+function queue(){var day=clamp(today());return on(day).filter(function(t){return!S.done[t.id]&&studyable(t)})}
 function open_(t){S.study={task:t.id,stage:t.type==="new"||t.gap?"learn":"try",ok:0,stuck:0};save()}
 function startTimer(t){open_(t);view="focus";render();scrollTo(0,0)}
 function subjects(t){return t.items?Object.keys(t.items):[t.s]}
 function titleOf(t){return t.items?subjects(t).map(function(s){return SUB[s].n+" (κεφ. "+span(t.items[s].ch)+")"}).join(" · "):SUB[t.s].n}
-function finish(t,x){S.sessions.push({d:today(),s:t.s,label:t.text,rate:x.ok?(x.stuck?2:3):1,hard:""});if(x.ok)S.done[t.id]=Date.now();else skip++;
+function finish(t,x){S.sessions.push({d:today(),s:t.s,label:t.text,rate:x.ok?(x.stuck?2:3):1,hard:""});if(x.ok)markDone(t,true);else skip++;
  S.study=null;S.timer=null;save();render();toast(x.ok?"✓ Έγινε. Θα το ξαναδείς σε επόμενη επανάληψη.":"Έμεινε ανοιχτό")}
 function testLink(t){return h("div",{class:"tabs"},subjects(t).map(function(s){var q=t.items?t.items[s].q.join(","):t.q;return q?ext(Q+"#"+s+"="+q,"📝 Τεστ: "+SUB[s].n):null}))}
 function sim(t,x){
@@ -322,10 +335,10 @@ function stepBody(t,x){
   h("div",{class:"tabs"},btn("Σταματάω για τώρα",function(){finish(t,x)},"sm"))]}
 function sessionView(v){
  var box=h("div",{class:"study"});v.append(box);
- var x=S.study,t=x&&tasks().filter(function(a){return a.id===x.task})[0],list=queue(),day=clamp(today());
+ var x=S.study,t=x&&tasks().filter(function(a){return a.id===x.task})[0],list=queue(),day=clamp(today()),early=!list.length;if(early)list=ahead().filter(studyable);
  if(!t||S.done[t.id]){if(x){S.study=null;S.timer=null;save();x=null}t=list.length?list[skip%list.length]:null;
-  if(!t){box.append(h("div",{class:"card center"},h("h2",null,"🎉 Τελείωσες τη μελέτη της ημέρας"),h("div",{class:"mut"},"Ξεκουράσου και κοιμήσου καλά.")))}
-  else box.append(h("div",{class:"card",style:color(t.s)},h("div",{class:"mut"},(day===today()?"Τώρα":"Πρώτη μέρα: "+nice(day))+" · "+list.length+" απομένουν"),h("h2",null,titleOf(t)),h("p",null,t.text),
+  if(!t){box.append(h("div",{class:"card center"},h("h2",null,"🎉 Τελείωσες όλη τη μελέτη του πλάνου"),h("div",{class:"mut"},"Ξεκουράσου και κοιμήσου καλά.")))}
+  else box.append(h("div",{class:"card",style:color(t.s)},early?h("p",null,h("b",null,"✓ Τελείωσες τη σημερινή μελέτη. "),"Αν έχεις κουραστεί, σταμάτα. Αλλιώς προχώρα:"):null,h("div",{class:"mut"},early?"Από "+nice(t.date):(day===today()?"Τώρα":"Πρώτη μέρα: "+nice(day))+" · "+list.length+" απομένουν"),h("h2",null,titleOf(t)),h("p",null,t.text),
    h("div",{class:"tabs"},btn("▶ Ξεκίνα",function(){open_(t);render()},"pri"),list.length>1?btn("Άλλη εργασία",function(){skip++;render()}):null)))}
  else{box.append(h("div",{class:"card",style:color(t.s)},h("div",{class:"mut"},titleOf(t)+" · "+t.text),stepBody(t,x)));
   if(t.type!=="past"){var errs=S.errors.filter(function(e){return!e.fixed&&subjects(t).indexOf(e.s)>-1});
@@ -335,7 +348,7 @@ function sessionView(v){
   h("p",{class:"mut"},"Δεν υπάρχει αποδεδειγμένα σωστός αριθμός λεπτών. Κάνε διάλειμμα όταν πέφτει η συγκέντρωση, ιδανικά μετά από μια άσκηση."),
   ext("https://journals.sagepub.com/doi/full/10.1177/09637214221100484","🔗 Η έρευνα")))}
 /* ---------- κατάσταση ---------- */
-var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null};
+var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{}};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -380,8 +393,25 @@ function ratio(list){var n=list.filter(function(t){return S.done[t.id]}).length;
 function bar(p,s){return h("div",{class:"bar",role:"progressbar","aria-valuenow":Math.round(p*100),"aria-valuemin":0,"aria-valuemax":100},h("i",{style:"width:"+Math.round(p*100)+"%"+(s?";background:"+SUB[s].c:"")}))}
 function ring(p,label){return h("div",{class:"ring",style:"--p:"+Math.round(p*100)},h("div",null,h("b",null,Math.round(p*100)+"%"),h("small",null,label)))}
 
-function toggle(t,v){if(v)S.done[t.id]=Date.now();else delete S.done[t.id];save();render();
- if(v){var r=ratio(on(t.date));if(r.n===r.all)toast("🎉 Η μέρα "+short(t.date)+" ολοκληρώθηκε!")}}
+/* ό,τι τελειώνει νωρίτερα μεταφέρεται στη σημερινή μέρα, ώστε και οι επαναλήψεις να μετράνε από τότε */
+function markDone(t,v){
+ if(v){S.done[t.id]=Date.now();var now=today();
+  if(t.date>now&&now>=START&&t.type!=="recall"&&t.type!=="exam"){S.early[t.id]=S.moved[t.id]||"";S.moved[t.id]=now}}
+ else{delete S.done[t.id];if(t.id in S.early){if(S.early[t.id])S.moved[t.id]=S.early[t.id];else delete S.moved[t.id];delete S.early[t.id]}}
+ save()}
+function toggle(t,v){var was=t.date;markDone(t,v);render();
+ if(v){var r=ratio(on(was)),moved=t.id in S.early;
+  toast(r.all&&r.n===r.all?"🎉 Η μέρα "+short(was)+" ολοκληρώθηκε!":moved?"✓ Έγινε νωρίτερα, μπήκε στη σημερινή μέρα":"✓ Έγινε","Αναίρεση",function(){var x=tasks().filter(function(a){return a.id===t.id})[0];if(x){markDone(x,false);render()}})}}
+/* επόμενες εργασίες, για όταν τελειώνεις νωρίτερα (οι ανακλήσεις όχι: χρειάζονται κενό ημερών) */
+function ahead(){var day=clamp(today());return tasks().filter(function(t){return t.date>day&&!S.done[t.id]&&t.type!=="recall"&&t.type!=="exam"})
+ .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:mins(timeOf(a.date,a.slot))-mins(timeOf(b.date,b.slot))})}
+var aheadN=3;
+function aheadBox(open){var L=ahead();if(!L.length)return null;
+ var d=h("details",{class:"card ahead"},h("summary",null,"⏭ Τελείωσες νωρίτερα; Προχώρα στις επόμενες μέρες"),h("div",{class:"mut"},"Τσέκαρε ό,τι κάνεις. Με τη σειρά που φαίνονται, ώστε η θεωρία να έρχεται πριν από τις ασκήσεις."),
+  L.slice(0,aheadN).map(function(t){return card(t,true)}),L.length>aheadN?btn("Δείξε περισσότερα",function(){aheadN+=5;render()},"sm"):null);
+ if(open)d.open=true;return d}
+function subjectProgress(all){return h("div",{class:"card"},COURSES.map(function(s){var l=all.filter(function(t){return t.s===s&&t.type!=="recall"&&t.type!=="exam"&&t.type!=="work"}),r=ratio(l);
+ return h("button",{type:"button",class:"subj",style:color(s),onclick:function(){view="courses";course=s;render();scrollTo(0,0)}},h("span",{class:"row"},h("span",{class:"tag"},SUB[s].n),h("small",{class:"mut"},r.n+"/"+r.all)),bar(r.p,s))}))}
 function move(t,to){
  if(!to||to===t.date)return;
  if(t.type==="new"&&to>FREEZE&&!confirm("Αυτό είναι νέα ύλη και θα πάει μετά τις 17/1, ανάμεσα στις εξετάσεις. Να μεταφερθεί;"))return;
@@ -391,7 +421,7 @@ function nextDay(t){return shift(t.date<today()?today():t.date,t.date<today()?0:
 function card(t,showDate){
  var s=SUB[t.s],done=!!S.done[t.id];
  var box=h("input",{type:"checkbox",id:"k"+t.id,onchange:function(){toggle(t,this.checked)}});box.checked=done;
- var meta=h("div",{class:"meta"},showDate?h("span",null,nice(t.date)):null,timeOf(t.date,t.slot)?h("span",null,timeOf(t.date,t.slot)):null,h("span",{class:"tag"},s.n),h("span",{class:"pill "+t.type},TYPES[t.type]),t.from!==t.date?h("span",{class:"pill"},"από "+short(t.from)):null);
+ var meta=h("div",{class:"meta"},showDate?h("span",null,nice(t.date)):null,timeOf(t.date,t.slot)?h("span",null,timeOf(t.date,t.slot)):null,h("span",{class:"tag"},s.n),h("span",{class:"pill "+t.type},TYPES[t.type]),t.id in S.early?h("span",{class:"pill early"},"✓ νωρίτερα, από "+short(t.from)):t.from!==t.date?h("span",{class:"pill"},"από "+short(t.from)):null);
  var acts=h("div",{class:"acts"}),extra=null;
  if(t.type==="recall"){
   var wrong=S.errors.filter(function(e){return!e.fixed&&t.items[e.s]});
@@ -441,13 +471,14 @@ home:function(v){
   h("div",{class:"card center"},ring(pr.p,"ασκήσεις"),h("div",{class:"mut"},pr.n+"/"+pr.all+" ως 17/1"))),
   h("div",{class:"card row"},h("span",null,"🔥 ",h("b",null,String(streak()))," μέρες στη σειρά"),h("span",null,"⏱ ",h("b",null,String(week))," εργασίες μελέτης σε 7 ημέρες")),
   h("div",{class:"card note"},h("b",null,"Πριν τις 18/1: όλη η ύλη και ασκήσεις σε όλα. "),now<=FREEZE?(behind>0?"⚠ Είσαι "+behind+" εργασίες πίσω.":"Είσαι εντός πλάνου."):"Τώρα μόνο ασκήσεις και επανάληψη.")];
+ side.push(h("h3",null,"Ανά μάθημα"),subjectProgress(all));
  var weak=[];COURSES.forEach(function(s){CH[s].forEach(function(c){if(S.conf[s+"-"+c.k]===1)weak.push([s,c])})});
  if(weak.length)side.push(h("h3",null,"Αδύναμα σημεία"),h("div",{class:"card chips"},weak.map(function(w){return ext(Q+"#"+w[0]+"="+w[1].q,SUB[w[0]].n+" · "+w[1].label,"sm")})));
  var open=S.errors.filter(function(e){return!e.fixed}).length;
  if(open)side.push(h("div",{class:"card row"},h("span",null,"📕 ",h("b",null,String(open))," ανοιχτά λάθη"),btn("Δες τα",function(){view="courses";var e=S.errors.filter(function(e){return!e.fixed})[0];course=e.s;render()},"sm")));
- var main=[h("h3",null,now<START?"Ξεκινάς "+nice(START):"Σήμερα"),h("div",null,timeline(day))];
+ var main=[h("h3",null,now<START?"Ξεκινάς "+nice(START):"Σήμερα"),h("div",null,timeline(day)),aheadBox(dr.all>0&&dr.n===dr.all)];
  var L=late();if(L.length)main.push(h("details",{class:"card"},h("summary",null,"⏳ Εκκρεμή ("+L.length+")"),btn("Μοίρασέ τα στις επόμενες μέρες",function(){spread(L)},"pri"),L.map(function(t){return card(t,true)})));
- v.append(cols(main,side,"home"));
+ v.append(cols(main.filter(Boolean),side,"home"));
 },
 day:function(v){
  var strip=h("div",{class:"strip"});
@@ -455,7 +486,7 @@ day:function(v){
   strip.append(h("button",{class:"dayb"+(d===sel?" cur":"")+(r.all&&r.n===r.all?" full":""),type:"button","aria-label":nice(d),onclick:function(){sel=d;render()}},h("small",null,WS[dt(d).getDay()]),h("b",null,short(d))))})(d)}
  var r=ratio(on(sel));
  var L=h("div"),R=h("div");v.append(h("div",{class:"cols"},L,R));
- L.append(h("div",{class:"row"},btn("‹",function(){sel=clamp(shift(sel,-1));render()},"",{"aria-label":"Προηγούμενη μέρα"}),h("h2",null,nice(sel)+(sel===today()?" · σήμερα":"")),btn("›",function(){sel=clamp(shift(sel,1));render()},"",{"aria-label":"Επόμενη μέρα"})),strip,bar(r.p),h("div",null,timeline(sel)),
+ L.append(h("div",{class:"row"},btn("‹",function(){sel=clamp(shift(sel,-1));render()},"",{"aria-label":"Προηγούμενη μέρα"}),h("h2",null,nice(sel)+(sel===today()?" · σήμερα":"")),btn("›",function(){sel=clamp(shift(sel,1));render()},"",{"aria-label":"Επόμενη μέρα"})),strip,bar(r.p),h("div",null,timeline(sel)),r.all&&r.n===r.all&&sel<END?h("div",{class:"card center"},h("b",null,"✓ Όλα έγιναν"),h("div",{class:"tabs mid"},btn("Προχώρα στην επόμενη μέρα ▶",function(){sel=clamp(shift(sel,1));render();scrollTo(0,0)},"pri"))):null,
   h("div",{class:"card"},h("div",{class:"meta"},OVR[sel]?"από 20:45":"από 20:30"),h("b",null,"🎮 Δικός σου χρόνος")));
  R.append(h("h3",null,"Νέα εργασία"));
  var txt=h("input",{type:"text",id:"newt",placeholder:"Νέα δική μου εργασία…",maxlength:120}),sl=h("select",{"aria-label":"Ώρα"},h("option",{value:"M"},"Νωρίς"),h("option",{value:"A"},"Πρωί"),h("option",{value:"B"},"Μεσημέρι"),h("option",{value:"E"},"Πριν το gym"),h("option",{value:"C"},"Απόγευμα"));
@@ -559,13 +590,15 @@ function tick(){var t=S.timer,p=document.getElementById("mini");
 
 /* ---------- πλαίσιο ---------- */
 var toastT;
-function toast(x){var e=document.getElementById("toast");e.textContent=x;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},3000)}
+function toast(x,label,fn){var e=document.getElementById("toast");e.textContent=x;if(fn)e.append(h("button",{type:"button",onclick:function(){e.hidden=true;fn()}},label));e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},fn?6000:3000)}
 function theme(){var r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme)}
-var NAV=[["home","🏠","Αρχική"],["day","🗓","Ημέρα"],["plan","📆","Πλάνο"],["courses","📚","Ύλη"],["focus","📖","Μελέτη"],["more","⚙️","Άλλα"]];
+var NAV=[["home","M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10","Αρχική"],["day","M5 5h14v15H5zM8 3v4M16 3v4M5 10h14M9 15l2 2 4-4","Ημέρα"],["plan","M5 5h14v15H5zM8 3v4M16 3v4M5 10h14M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01","Πλάνο"],["courses","M4 5h5a3 3 0 013 3 3 3 0 013-3h5v13h-5a3 3 0 00-3 2 3 3 0 00-3-2H4zM12 8v12","Ύλη"],["focus","M12 3a9 9 0 100 18 9 9 0 000-18zM10 8.5l5.5 3.5-5.5 3.5z","Μελέτη"],["more","M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4","Άλλα"]];
+function icon(d){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("d",d);s.append(p);return s}
 function render(){
  var n=document.getElementById("nav");n.textContent="";
- NAV.forEach(function(x){n.append(h("button",{type:"button","aria-current":view===x[0]?"page":null,onclick:function(){view=x[0];render();scrollTo(0,0)}},h("span",null,x[1]),h("small",null,x[2])))});
+ NAV.forEach(function(x){n.append(h("button",{type:"button","aria-current":view===x[0]?"page":null,onclick:function(){view=x[0];render();scrollTo(0,0)}},icon(x[1]),h("small",null,x[2])))});
  var v=document.getElementById("view"),open=render.last===view?[].map.call(v.querySelectorAll("details.card"),function(d){return d.open}):[];
+ if(render.last!==view){v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter")}
  render.last=view;v.textContent="";V[view](v);
  [].forEach.call(v.querySelectorAll("details.card"),function(d,i){if(open[i])d.open=true});
  tick()}
@@ -574,7 +607,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225001145",NOTES=["Στην «Κάλυψη κενών» πρώτα διαβάζεις το κεφάλαιο και μετά τεστ και ασκήσεις.", "Νέα καρτέλα «Μελέτη» με μία μέθοδο, χωρίς αυθαίρετα χρονόμετρα."];
+var BUILD="20261225001601",NOTES=["Μπορείς να προχωράς σε εργασίες επόμενων ημερών και να τις τσεκάρεις (Αρχική και Μελέτη).", "Αναίρεση με ένα πάτημα, πρόοδος ανά μάθημα, νέα εικονίδια."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
