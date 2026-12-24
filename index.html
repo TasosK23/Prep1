@@ -291,10 +291,13 @@ var STEPS=[["🧠 Ανάκληση","Κλειστά όλα. Γράψε ό,τι �
 var LENS={25:[3,17,3,2],50:[5,35,7,3]},BREAK={25:5,50:10},LONG=20,pick="";
 /* μεγάλο διάλειμμα κάθε 100′ μελέτης της ημέρας (4×25′ ή 2×50′) */
 function doneMin(){return S.sessions.reduce(function(a,x){return a+(x.d===today()?x.len||25:0)},0)}
-function breakAfter(len){var a=doneMin();return Math.floor((a+len)/100)>Math.floor(a/100)?LONG:BREAK[len]}
-function stepTimer(base,i){var sec=LENS[base.len][i]*60;S.timer=Object.assign({},base,{step:i,total:sec,end:Date.now()+sec*1000,paused:null,brk:false});save()}
+function breakAfter(len){var a=doneMin();return Math.floor((a+len)/100)>Math.floor(a/100)?LONG:BREAK[len]||LONG}
+/* παλιό θέμα: μία φορά όλη η διάρκεια, χωρίς ανάκληση και διαλείμματα */
+var EXAMLEN={c:135},CHECK=30;
+function examMin(s){return EXAMLEN[s]||120}
+function stepTimer(base,i){var sec=(base.kind==="past"?[0,examMin(base.s),CHECK,5][i]:LENS[base.len][i])*60;S.timer=Object.assign({},base,{step:i,total:sec,end:Date.now()+sec*1000,paused:null,brk:false,over:false});save()}
 function startTimer(t){if((S.timer&&!S.timer.brk||S.pending)&&!confirm("Υπάρχει ανοιχτή συνεδρία. Να ξεκινήσει νέα;"))return;if(S.timer)stop(true,true);audio();S.pending=null;
- stepTimer({s:t.s,task:t.id||"",kind:t.type||"ex",q:t.q||"",label:SUB[t.s].n+" · "+t.text,len:LENS[S.len]?S.len:25,notes:{}},0);view="focus";render();scrollTo(0,0)}
+ stepTimer({s:t.s,task:t.id||"",kind:t.type||"ex",q:t.q||"",label:SUB[t.s].n+" · "+t.text,len:t.type==="past"?examMin(t.s):LENS[S.len]?S.len:25,notes:{},over:false},t.type==="past"?1:0);view="focus";render();scrollTo(0,0)}
 function nextStep(){var t=S.timer;if(!t||t.brk)return;stop(true,true);
  if(t.step<3)stepTimer(t,t.step+1);else{S.pending={s:t.s,task:t.task,label:t.label,len:t.len};save()}render()}
 function openErrors(s){var L=S.errors.filter(function(e){return e.s===s&&!e.fixed});
@@ -305,14 +308,15 @@ function sessionView(v){
  else if(t){subj=t.s;var i=t.step||0;
   var area=h("textarea",{rows:6,"aria-label":STEPS[i][0],placeholder:i===0?"Από μνήμης…":i===3?"Γιατί δουλεύει…":"Πρόχειρες σημειώσεις…",oninput:function(){t.notes[i]=this.value;save()}});area.value=t.notes[i]||"";
   var err=h("input",{type:"text",placeholder:"Τι έκανα λάθος και γιατί","aria-label":"Νέο λάθος"});
-  L.append(h("div",{class:"card center"},h("div",{class:"mut"},t.label),h("div",{class:"steps"},STEPS.map(function(x,n){return h("span",{class:n===i?"on":n<i?"past":""},x[0])})),h("div",{id:"clock",class:"clock"},fmt(left())),
-    h("p",null,i===1&&t.kind==="new"?"Διάβασε ένα μικρό κομμάτι, κλείσ' το και λύσε άσκηση πάνω του πριν πας στο επόμενο.":STEPS[i][1]),
+  L.append(h("div",{class:"card center"},h("div",{class:"mut"},t.label),h("div",{class:"steps"},STEPS.map(function(x,n){if(t.kind==="past"&&n===0)return null;return h("span",{class:n===i?"on":n<i?"past":""},x[0])})),h("div",{id:"clock",class:"clock"},fmt(left())),
+    t.over?h("p",null,h("b",null,"⏰ Τέλος χρόνου. "+(t.kind==="past"&&i===1?"Άφησε το στυλό, όπως στην εξέταση.":"Τελείωσε τη σκέψη σου και πάτα «Επόμενο βήμα»."))):null,
+    h("p",null,i===1&&t.kind==="past"?"Όλο το θέμα, με χρονόμετρο, σε χαρτί, χωρίς σημειώσεις και διαλείμματα.":i===1&&t.kind==="new"?"Διάβασε ένα μικρό κομμάτι, κλείσ' το και λύσε άσκηση πάνω του πριν πας στο επόμενο.":STEPS[i][1]),
     h("div",{class:"tabs mid"},btn(t.paused!=null?"▶ Συνέχεια":"⏸ Παύση",pause),btn(i<3?"Επόμενο βήμα ▶":"Ολοκλήρωση ✓",nextStep,"pri"),btn("Ακύρωση",function(){if(confirm("Να σταματήσει η συνεδρία;"))stop(true)}))),
    h("div",{class:"card"},area,i===2?h("form",{class:"form",onsubmit:function(e){e.preventDefault();var x=err.value.trim();if(!x)return;S.errors.push({id:"e"+Date.now(),s:t.s,text:x,fixed:false});save();render();toast("Μπήκε στο τετράδιο λαθών")}},err,h("button",{class:"btn pri"},"+ Λάθος")):null,
     t.q&&(i===0||i===2)?h("div",{class:"tabs"},ext(Q+"#"+t.s+"="+t.q,"📝 Τεστ στο Queasy")):null))}
  else if(S.pending){var p=S.pending;subj=p.s;var hard=h("input",{type:"text",placeholder:"Τι με δυσκόλεψε (προαιρετικό)","aria-label":"Τι με δυσκόλεψε"}),task=tasks().filter(function(x){return x.id===p.task})[0];
   var dn=h("input",{type:"checkbox"});
-  var finish=function(rate){var x=hard.value.trim(),len=LENS[p.len]?p.len:25,b=breakAfter(len)*60;S.sessions.push({d:today(),s:p.s,label:p.label,rate:rate,hard:x,len:len});if(x&&rate<3)S.errors.push({id:"e"+Date.now(),s:p.s,text:x,fixed:false});if(task&&dn.checked)S.done[task.id]=Date.now();
+  var finish=function(rate){var x=hard.value.trim(),len=p.len||25,b=breakAfter(len)*60;S.sessions.push({d:today(),s:p.s,label:p.label,rate:rate,hard:x,len:len});if(x&&rate<3)S.errors.push({id:"e"+Date.now(),s:p.s,text:x,fixed:false});if(task&&dn.checked)S.done[task.id]=Date.now();
    S.pending=null;S.timer={s:p.s,label:"Διάλειμμα",total:b,end:Date.now()+b*1000,paused:null,brk:true};save();render()};
   L.append(h("div",{class:"card"},h("b",null,"Πώς πήγε; Μπορείς να το λύσεις μόνος σου;"),h("div",{class:"mut"},p.label),h("div",{class:"form"},hard),task?h("label",{class:"form-q"},dn,h("span",null,"Ολοκλήρωσα την εργασία του πλάνου")):null,
    h("div",{class:"tabs"},btn("🔴 Όχι ακόμα",function(){finish(1)}),btn("🟡 Με βοήθεια",function(){finish(2)}),btn("🟢 Ναι",function(){finish(3)}))))}
@@ -322,8 +326,8 @@ function sessionView(v){
   if(pick&&[].some.call(sel_.options,function(o){return o.value===pick}))sel_.value=pick;
   var cur=function(){var val=sel_.value;return val.indexOf("s:")===0?{s:val.slice(2),text:"Ελεύθερη μελέτη"}:list.filter(function(x){return x.id===val})[0]};subj=cur().s;
   L.append(h("div",{class:"card"},h("b",null,day===today()?"Τι θα μελετήσεις τώρα;":"Πρώτη μέρα του πλάνου: "+nice(day)),h("div",{class:"form"},sel_),
-    h("div",{class:"tabs"},[25,50].map(function(n){return btn(n+"′ + "+BREAK[n]+"′ διάλειμμα",function(){S.len=n;save();render()},S.len===n?"pri":"",{"aria-pressed":S.len===n})})),
-    h("ol",null,STEPS.map(function(x,n){return h("li",null,x[0]+" · "+(LENS[S.len]||LENS[25])[n]+"′")})),
+    cur().type==="past"?h("p",null,"Προσομοίωση εξέτασης: "+examMin(cur().s)+"′ συνεχόμενα, μετά 30′ διόρθωση"+(cur().s==="c"?".":". Αν η εξέταση κρατά λιγότερο, πάτα «Επόμενο βήμα» όταν περάσει ο χρόνος της.")):h("div",{class:"tabs"},[25,50].map(function(n){return btn(n+"′ + "+BREAK[n]+"′ διάλειμμα",function(){S.len=n;save();render()},S.len===n?"pri":"",{"aria-pressed":S.len===n})})),
+    cur().type==="past"?null:h("ol",null,STEPS.map(function(x,n){return h("li",null,x[0]+" · "+(LENS[S.len]||LENS[25])[n]+"′")})),
     btn("▶ Ξεκίνα συνεδρία",function(){startTimer(cur())},"pri")),h("div",{class:"card mut"},"25′ για τις περισσότερες δουλειές, 50′ όταν μια άσκηση θέλει συνέχεια. Κάθε 100′ μελέτης: διάλειμμα "+LONG+"′. Σήμερα: "+doneMin()+"′. Στις προσομοιώσεις παλιών θεμάτων κράτα όλη τη διάρκεια της εξέτασης χωρίς διάλειμμα. Κινητό σε άλλο δωμάτιο."))}
  var last=S.sessions.slice(-5).reverse();
  R.append(openErrors(subj),h("h3",null,"Τελευταίες συνεδρίες"),h("div",{class:"card"},last.length?last.map(function(x){return h("div",{class:"row"},h("span",null,["🔴","🟡","🟢"][x.rate-1]+" "+SUB[x.s].n+(x.hard?": "+x.hard:"")),h("small",{class:"mut"},short(x.d)))}):h("div",{class:"mut"},"Εδώ θα βλέπεις αν μπορείς να λύσεις μόνος σου, όχι μόνο πόση ώρα διάβασες.")))}
@@ -393,7 +397,7 @@ function card(t,showDate){
    wrong.length?h("div",{class:"mut"},"Ξαναλύσε και αυτά τα λάθη: "+wrong.slice(0,3).map(function(e){return e.text}).join(" · ")):null)}
  if(t.q!==undefined)acts.append(ext(Q+"#"+t.s+(t.q?"="+t.q:""),"📝 Τεστ","sm"));
  if(t.type!=="exam"&&t.type!=="recall"){
-  acts.append(btn("⏱ Focus",function(){startTimer(t)},"sm"));
+  acts.append(btn("⏱ Μελέτη",function(){startTimer(t)},"sm"));
   var date=h("input",{type:"date",class:"mv",min:START,max:END,value:t.date,"aria-label":"Μεταφορά σε ημερομηνία",onchange:function(){move(t,this.value)}});
   acts.append(h("details",{class:"more"},h("summary",{class:"btn sm"},"↪ Μεταφορά"),h("div",null,btn("Επόμενη μέρα",function(){move(t,nextDay(t))},"sm"),date,
    S.custom.some(function(c){return c.id===t.id})?btn("Διαγραφή",function(){S.custom=S.custom.filter(function(c){return c.id!==t.id});delete S.done[t.id];delete S.moved[t.id];save();render()},"sm bad"):null)));
@@ -499,7 +503,7 @@ more:function(v){
  var now=today(),L=h("div"),R=h("div");v.append(h("div",{class:"cols even"},L,R));
  L.append(h("h3",null,"Εξετάσεις και προθεσμίες"));
  EXAMS.forEach(function(e){var n=diff(e[0],now);L.append(h("div",{class:"card row",style:color(e[3])},h("div",null,h("b",null,e[2]),h("div",{class:"mut"},nice(e[0])+(e[1]?" · "+e[1]:""))),h("b",null,n>0?"σε "+n+" μ.":n===0?"ΣΗΜΕΡΑ":"✓")))});
- R.append(howto(),h("h3",null,"Πώς δουλεύει το πρόγραμμα"),h("div",{class:"card"},h("ul",null,["Ανάκληση από μνήμης: θυμάσαι πρώτα, κοιτάς μετά. Το ξαναδιάβασμα ξεγελάει.","Κατανεμημένη επανάληψη: κάθε ενότητα ξαναβγαίνει μετά από 2, 7 και 16 μέρες (08:00–08:30).","Ανακατεμένη εξάσκηση: διαφορετικά μαθήματα και είδη ασκήσεων μέσα στη μέρα.","Τετράδιο λαθών (καρτέλα Ύλη): κάθε λάθος το ξαναλύνεις μέχρι να βγει χωρίς βοήθεια.","Τα παλιά θέματα λύνονται με χρονόμετρο και χωρίς σημειώσεις, και διορθώνονται αμέσως.","Εξήγησε με δικά σου λόγια γιατί ισχύει κάθε βήμα μιας λύσης.","Βίντεο μόνο στο σημείο που κόλλησες, με παύση πριν από κάθε λύση. Το ξαναδιάβασμα και η υπογράμμιση βοηθούν λίγο.","7–9 ώρες ύπνο, ειδικά πριν από εξέταση.","Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."].map(function(x){return h("li",null,x)}))));
+ R.append(howto(),h("h3",null,"Πώς δουλεύει το πρόγραμμα"),h("div",{class:"card"},h("ul",null,["Ανάκληση από μνήμης: θυμάσαι πρώτα, κοιτάς μετά. Το ξαναδιάβασμα ξεγελάει.","Κατανεμημένη επανάληψη: κάθε ενότητα ξαναβγαίνει μετά από 2, 7 και 16 μέρες (08:00–08:30).","Ανακατεμένη εξάσκηση: διαφορετικά μαθήματα και είδη ασκήσεων μέσα στη μέρα.","Τετράδιο λαθών (καρτέλα Ύλη): κάθε λάθος το ξαναλύνεις μέχρι να βγει χωρίς βοήθεια.","Τα παλιά θέματα λύνονται με όλη τη διάρκεια της εξέτασης, χωρίς σημειώσεις, και διορθώνονται αμέσως.","Μελέτη σε 25′ + 5′ (ή 50′ + 10′), με 20′ διάλειμμα κάθε 100′.","Εξήγησε με δικά σου λόγια γιατί ισχύει κάθε βήμα μιας λύσης.","Βίντεο μόνο στο σημείο που κόλλησες, με παύση πριν από κάθε λύση. Το ξαναδιάβασμα και η υπογράμμιση βοηθούν λίγο.","7–9 ώρες ύπνο, ειδικά πριν από εξέταση.","Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."].map(function(x){return h("li",null,x)}))));
  var file=h("input",{type:"file",accept:"application/json",hidden:true,onchange:function(){var f=this.files[0];if(!f)return;f.text().then(function(x){var o=JSON.parse(x);if(!o||typeof o.done!=="object")throw 0;load(o);save();theme();render();toast("Η πρόοδος φορτώθηκε")}).catch(function(){toast("Το αρχείο δεν είναι έγκυρο backup")})}});
  R.append(h("h3",null,"Ρυθμίσεις"),h("div",{class:"card tabs"},
   btn("Θέμα: "+{auto:"αυτόματο",light:"φωτεινό",dark:"σκούρο"}[S.theme],function(){S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme];save();theme();render()}),
@@ -543,8 +547,8 @@ var TITLE=document.title;
 function tick(){var t=S.timer,p=document.getElementById("mini");
  if(!t){p.hidden=true;return}
  var s=left();
- if(s<=0&&t.paused==null){beep();
-  if(t.brk){stop(false,true);toast("Τέλος διαλείμματος. Πάμε!");render()}else{toast(t.step<3?"Επόμενο βήμα: "+STEPS[t.step+1][0]:"Τέλος συνεδρίας");nextStep()}
+ if(s<=0&&t.paused==null&&!t.over){beep();
+  if(t.brk){stop(false,true);toast("Τέλος διαλείμματος. Πάμε!");render()}else{t.over=true;save();toast("⏰ Τέλος χρόνου για το βήμα");render()}
   return}
  document.title=fmt(s)+" · Prep1";
  var c=document.getElementById("clock");if(c)c.textContent=fmt(s);
@@ -567,7 +571,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225000319",NOTES=["Μελέτη: 25′ + 5′ διάλειμμα (ή 50′ + 10′) και 20′ διάλειμμα κάθε 100′ μελέτης."];
+var BUILD="20261225000535",NOTES=["Ο χρόνος δεν σε αλλάζει πια βήμα στη μέση άσκησης: πατάς εσύ «Επόμενο βήμα».", "Τα παλιά θέματα τρέχουν ως προσομοίωση, με όλη τη διάρκεια χωρίς διαλείμματα."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
