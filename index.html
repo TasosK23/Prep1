@@ -125,6 +125,13 @@ body{font-size:17px;line-height:1.6}
 details.why{margin:6px 0 12px}details.why>summary{cursor:pointer;color:var(--acc);font-size:.9rem}details.why p{margin:6px 0}
 .exbox{border:1px solid var(--line);border-radius:12px;padding:2px 14px 10px;margin:10px 0}.exbox h3{margin:10px 0 4px}.exbox ul{padding-left:18px;margin:6px 0}.exbox li{margin:8px 0;overflow-wrap:anywhere}.exbox a{color:var(--acc)}
 .stat{margin:6px 0 14px}.stat .bar{margin:4px 0}.stat .bar i{background:var(--c,var(--ok))}
+.home2{margin-top:18px}.home2>div{min-width:0}.homeR>h3{margin-top:22px}
+@media (min-width:1000px){.home2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:20px;align-items:start}.homeR{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}.homeR>h3{margin-top:10px}}
+#ask{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:8;width:min(520px,calc(100vw - 20px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--c);border-radius:18px;padding:14px 16px;box-shadow:0 12px 40px #0008}
+.askrow{margin:10px 0}.askbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.askbtns button{font:inherit;font-size:.85rem;color:var(--txt);background:none;border:1px solid var(--line);border-radius:10px;padding:9px 4px;cursor:pointer}.askbtns button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,transparent);font-weight:700}
+@media (min-width:1000px){#ask{bottom:24px}}
+.ch.flash{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -337,8 +344,8 @@ function startTimer(t){pick=null;open_(t);view="focus";render();scrollTo(0,0)}
 function subjects(t){return t.items?Object.keys(t.items):[t.s]}
 function titleOf(t){return t.items?subjects(t).map(function(s){return SUB[s].n+" (κεφ. "+span(t.items[s].ch)+")"}).join(" · "):SUB[t.s].n}
 function finish(t,x){S.sessions.push({d:today(),s:t.s,label:t.text,rate:x.ok?(x.stuck?2:3):1,hard:""});
- if(x.ok){if(t.free)S.conf[t.s+"-"+t.ch[0]]=x.stuck?2:3;else markDone(t,true)}
- S.study=null;S.timer=null;pick=null;save();render();toast(!x.ok?"Έμεινε ανοιχτό":t.free?"✓ Καταγράφηκε στο κεφάλαιο":"✓ Έγινε. Θα το ξαναδείς σε επόμενη επανάληψη.")}
+ if(x.ok&&!t.free)markDone(t,true)
+ S.study=null;S.timer=null;pick=null;save();render();if(x.ok&&askConf(t))return;toast(!x.ok?"Έμεινε ανοιχτό":"✓ Έγινε.")}
 /* ελεύθερη μελέτη κεφαλαίου, έξω από το πλάνο */
 function freeTask(id){var p=id.split(":"),c=CH[p[1]].filter(function(c){return String(c.k)===p[2]})[0];
  return{id:id,free:true,gap:true,s:p[1],type:"ex",ch:[c.k],q:c.q,text:c.label+": "+c.t,date:clamp(today())}}
@@ -351,7 +358,7 @@ function backBtn(txt,fn){return h("div",{class:"tabs"},btn("‹ "+txt,fn,"sm"))}
 function picker(box){
  if(pick==="all"){box.append(backBtn("Σημερινή λίστα",function(){pick=null;render()}),h("h2",null,"Ποιο μάθημα;"),...COURSES.map(function(s){
    return h("button",{type:"button",class:"pickrow",style:color(s),onclick:function(){pick=s;render();scrollTo(0,0)}},h("span",{class:"grow"},h("span",{class:"tag"},SUB[s].n)),h("span",{class:"mut"},"›"))}));return}
- box.append(backBtn("Μαθήματα",function(){pick="all";render()}),h("h2",null,SUB[pick].n),h("p",{class:"mut center"},"Ελεύθερη μελέτη: δεν τσεκάρει κάτι στο πλάνο. 🔴 δύσκολο · 🟡 μέτριο · 🟢 το ξέρω"),
+ box.append(backBtn("Μαθήματα",function(){pick="all";render()}),h("h2",null,SUB[pick].n),h("p",{class:"mut center"},"Ελεύθερη μελέτη: δεν τσεκάρει κάτι στο πρόγραμμα. 🔴 δύσκολο · 🟡 μέτριο · 🟢 το ξέρω"),
   ...CH[pick].map(function(c){var s=pick;return h("button",{type:"button",class:"pickrow",style:color(s),onclick:function(){open_(freeTask("free:"+s+":"+c.k));pick=null;render();scrollTo(0,0)}},
    h("span",{class:"grow"},h("span",{class:"tag"},c.label),h("span",{class:"what"},c.t)),h("span",null,["","🔴","🟡","🟢"][S.conf[s+"-"+c.k]||0]))}))}
 function dayList(box){
@@ -360,6 +367,9 @@ function dayList(box){
  all.forEach(function(t){box.append(row(t,!!open.length&&t.id===open[0].id))});
  if(!open.length){box.append(h("p",{class:"center"},h("b",null,next.length?"✓ Τελείωσες τη σημερινή μελέτη.":"🎉 Τελείωσες όλη τη μελέτη του πλάνου.")));
   if(next.length){box.append(h("h3",null,"Αν θες, προχώρα"));next.forEach(function(t,i){box.append(row(t,!i))})}}
+ var again=[];COURSES.forEach(function(s){CH[s].forEach(function(c){var v=S.conf[s+"-"+c.k];if(v===1||v===2)again.push([v,s,c])})});
+ if(again.length){again.sort(function(a,b){return a[0]-b[0]});box.append(h("h3",null,"Να ξαναδιαβάσεις"));again.slice(0,6).forEach(function(a){var s=a[1],c=a[2];
+  box.append(h("button",{type:"button",class:"pickrow",style:color(s),onclick:function(){open_(freeTask("free:"+s+":"+c.k));render();scrollTo(0,0)}},h("span",{class:"grow"},h("span",{class:"tag"},SUB[s].n+" · "+c.label),h("span",{class:"what"},c.t)),h("span",null,a[0]===1?"🔴":"🟡")))})}
  box.append(h("div",{class:"tabs mid"},btn("+ Άλλο μάθημα ή κεφάλαιο",function(){pick="all";render();scrollTo(0,0)})))}
 function testLink(t){return h("div",{class:"tabs"},subjects(t).map(function(s){var q=t.items?t.items[s].q.join(","):t.q;return q?ext(Q+"#"+s+"="+q,"📝 Τεστ Queasy: "+SUB[s].n):null}))}
 function sim(t,x){
@@ -400,7 +410,7 @@ function sessionView(v){
   h("p",{class:"mut"},"Δεν υπάρχει αποδεδειγμένα σωστός αριθμός λεπτών. Κάνε διάλειμμα όταν πέφτει η συγκέντρωση, ιδανικά μετά από μια άσκηση."),
   ext("https://journals.sagepub.com/doi/full/10.1177/09637214221100484","🔗 Η έρευνα")))}
 /* ---------- κατάσταση ---------- */
-var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{}};
+var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{},read:{}};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -451,8 +461,21 @@ function markDone(t,v){
   if(t.date>now&&now>=START&&t.type!=="recall"&&t.type!=="exam"){S.early[t.id]=S.moved[t.id]||"";S.moved[t.id]=now}}
  else{delete S.done[t.id];if(t.id in S.early){if(S.early[t.id])S.moved[t.id]=S.early[t.id];else delete S.moved[t.id];delete S.early[t.id]}}
  save()}
-function toggle(t,v){var was=t.date;markDone(t,v);render();
- if(v){var r=ratio(on(was)),moved=t.id in S.early;
+/* μετά το τσεκ: πόσο καλά πιστεύεις ότι το ξέρεις */
+var COL=[["🔴","Δύσκολο"],["🟡","Μέτριο"],["🟢","Το ξέρω"]];
+function closeAsk(){var e=document.getElementById("ask");if(e)e.remove()}
+function chapters(t){return CH[t.s]?CH[t.s].filter(function(c){return(t.ch||[]).indexOf(c.k)>-1}):[]}
+function goChapter(s,k){closeAsk();view="courses";course=s;render();var e=document.querySelector('[data-ch="'+s+"-"+k+'"]');if(e){e.classList.add("flash");e.scrollIntoView({block:"center"})}}
+function askConf(t){
+ closeAsk();var list=chapters(t);if(!list.length||list.length>8||t.type==="past")return false;
+ list.forEach(function(c){S.read[t.s+"-"+c.k]=today()});save();
+ var box=h("div",{id:"ask",role:"dialog","aria-label":"Πόσο καλά το ξέρεις;",style:color(t.s)},h("b",null,"Πόσο καλά το ξέρεις τώρα;"),h("div",{class:"mut"},SUB[t.s].n),
+  h("div",{class:"asklist"},list.map(function(c){var key=t.s+"-"+c.k,btns=COL.map(function(o,i){return h("button",{type:"button",class:S.conf[key]===i+1?"on":"","aria-label":c.label+": "+o[1],onclick:function(){S.conf[key]=i+1;save();btns.forEach(function(b,j){b.classList.toggle("on",i===j)});render()}},o[0]+" "+o[1])});
+   return h("div",{class:"askrow"},h("div",null,c.label+" · "+c.t),h("div",{class:"askbtns"},btns))})),
+  h("div",{class:"tabs"},btn("Δες το στην Ύλη →",function(){goChapter(t.s,list[0].k)},"sm"),btn("Έτοιμο",closeAsk,"pri sm")));
+ document.body.append(box);return true}
+function toggle(t,v){var was=t.date;markDone(t,v);render();if(!v)closeAsk();
+ if(v&&!askConf(t)){var r=ratio(on(was)),moved=t.id in S.early;
   toast(r.all&&r.n===r.all?"🎉 Η μέρα "+short(was)+" ολοκληρώθηκε!":moved?"✓ Έγινε νωρίτερα, μπήκε στη σημερινή μέρα":"✓ Έγινε","Αναίρεση",function(){var x=tasks().filter(function(a){return a.id===t.id})[0];if(x){markDone(x,false);render()}})}}
 /* επόμενες εργασίες, για όταν τελειώνεις νωρίτερα (οι ανακλήσεις όχι: χρειάζονται κενό ημερών) */
 function ahead(){var day=clamp(today());return tasks().filter(function(t){return t.date>day&&!S.done[t.id]&&t.type!=="recall"&&t.type!=="exam"})
@@ -462,9 +485,9 @@ var aheadN=3,hsel=null;
 function statsCard(all){
  var L=all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&t.type!=="work"&&SUB[t.s]&&COURSES.indexOf(t.s)>-1}),tot=ratio(L);
  var line=function(name,r,sub,col){return h("div",{class:"stat",style:col},h("div",{class:"row"},h("b",{class:col?"tag":""},name),h("b",null,Math.round(r.p*100)+"%")),bar(r.p),h("div",{class:"mut"},sub))};
- return h("section",{class:"card statsbox"},line("Όλα τα μαθήματα",tot,tot.n+" από "+tot.all+" εργασίες διαβάσματος του πλάνου"),
+ return h("section",{class:"card statsbox"},line("Όλα τα μαθήματα",tot,"Έχεις τσεκάρει "+tot.n+" από τα "+tot.all+" κουτάκια διαβάσματος του προγράμματος"),
   COURSES.map(function(s){var r=ratio(L.filter(function(t){return t.s===s})),g=CH[s].filter(function(c){return S.conf[s+"-"+c.k]===3}).length;
-   return line(SUB[s].n,r,r.n+" από "+r.all+" εργασίες · "+g+" από "+CH[s].length+(s==="c"?" διαλέξεις":" κεφάλαια")+" 🟢",color(s))}))}
+   return line(SUB[s].n,r,r.n+" από "+r.all+" κουτάκια · "+g+" από "+CH[s].length+(s==="c"?" διαλέξεις":" κεφάλαια")+" 🟢",color(s))}))}
 function aheadBox(open){var L=ahead();if(!L.length)return null;
  var d=h("details",{class:"card ahead"},h("summary",null,"⏭ Τελείωσες νωρίτερα; Προχώρα στις επόμενες μέρες"),h("div",{class:"mut"},"Τσέκαρε ό,τι κάνεις. Με τη σειρά που φαίνονται, ώστε η θεωρία να έρχεται πριν από τις ασκήσεις."),
   L.slice(0,aheadN).map(function(t){return card(t,true)}),L.length>aheadN?btn("Δείξε περισσότερα",function(){aheadN+=5;render()},"sm"):null);
@@ -519,16 +542,16 @@ home:function(v){
   return h("button",{type:"button",class:"dl"+(e===next?" next":"")+(n<0?" past":""),style:color(e[3]),onclick:function(){goDay(e[0])}},h("b",null,n>0?String(n):n===0?"!":"✓"),h("small",null,n>1?"μέρες":n===1?"μέρα":n===0?"ΣΗΜΕΡΑ":"πέρασε"),h("span",null,e[2]),h("em",null,nice(e[0])+(e[1]?" · "+e[1]:"")))})));
  var base=clamp(now),day=hsel||base,dr=ratio(all.filter(function(t){return t.date===day}));
  var go=function(d){d=clamp(d);hsel=d===base?null:d;render()};
- var box=h("div",{class:"home1"});v.append(box);
+ var box=h("div",{class:"homeL"}),side=h("div",{class:"homeR"});v.append(h("div",{class:"home2"},box,side));
  box.append(h("div",{class:"daynav"},btn("‹",function(){go(shift(day,-1))},"",{"aria-label":"Προηγούμενη μέρα",disabled:day<=START}),
    h("h2",null,nice(day)+(day===now?" · σήμερα":"")),btn("›",function(){go(shift(day,1))},"",{"aria-label":"Επόμενη μέρα",disabled:day>=END})));
  if(hsel)box.append(h("div",{class:"tabs mid"},btn("↩ "+(now<START?"Πρώτη μέρα":"Σήμερα"),function(){go(base)},"pri sm")));
  else if(now<START)box.append(h("div",{class:"mut center"},"Η πρώτη μέρα του πλάνου"));
  if(dr.all)box.append(h("div",{class:"mut center"},dr.n+" από "+dr.all+" έγιναν"),bar(dr.p));
  var behind=all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&!S.done[t.id]&&t.date<now&&t.date<=FREEZE}).length;
- if(behind&&!hsel)box.append(h("div",{class:"card note"},"⚠ Είσαι "+behind+" εργασίες πίσω. Πρέπει να βγουν πριν τις 18/1."));
+ if(behind&&!hsel)box.append(h("div",{class:"card note"},"⚠ Έχεις "+behind+" ατσεκάριστα κουτάκια από προηγούμενες μέρες. Πρέπει να βγουν πριν τις 18/1."));
  box.append(h("div",null,timeline(day)));
- if(!hsel)box.append(h("h3",null,"Πόσο έχεις διαβάσει"),statsCard(all));
+ side.append(h("h3",null,"Πόσο έχεις διαβάσει"),statsCard(all));
  if(!hsel){var a=aheadBox(dr.all>0&&dr.n===dr.all);if(a)box.append(a);
   var L=late();if(L.length)box.append(h("details",{class:"card"},h("summary",null,"⏳ Εκκρεμή ("+L.length+")"),btn("Μοίρασέ τα στις επόμενες μέρες",function(){spread(L)},"pri"),L.map(function(t){return card(t,true)})))}
  var weak=[];COURSES.forEach(function(s){CH[s].forEach(function(c){if(S.conf[s+"-"+c.k]===1)weak.push([s,c])})});
@@ -585,8 +608,8 @@ courses:function(v){
  CH[s].forEach(function(c){
   var ex=tasks().filter(function(t){return t.s===s&&t.type==="ex"&&t.from<=FREEZE&&t.ch&&t.ch.indexOf(c.k)>-1})[0];
   var t=fresh.filter(function(t){return t.ch.indexOf(c.k)>-1})[0],key=s+"-"+c.k,done=t&&S.done[t.id];
-  grid.append(h("div",{class:"card ch "+(done?"done":""),style:color(s)},h("div",{class:"grow"},h("div",{class:"meta"},h("span",{class:"tag"},c.label),(KNOWN[s]||[]).indexOf(c.k)>-1?h("span",{class:"pill"},"ήδη διαβασμένο"):null,t?h("button",{class:"linkb",type:"button",onclick:function(){goDay(t.date)}},(done?"✓ ":"")+nice(t.date)):null,ex?h("button",{class:"linkb",type:"button",onclick:function(){goDay(ex.date)}},(S.done[ex.id]?"✓ ":"")+"ασκήσεις "+short(ex.date)):null),h("div",{class:"t"},c.t),(function(){var r=rec.filter(function(x){return x.items[s].ch.indexOf(c.k)>-1});return r.length?h("div",{class:"mut"},"🔁 "+r.map(function(x){return(S.done[x.id]?"✓":"")+short(x.date)}).join(" · ")):null})()),
-   h("div",{class:"conf"},[["🔴","Δύσκολο"],["🟡","Μέτριο"],["🟢","Το ξέρω"]].map(function(o,i){return h("button",{type:"button",class:S.conf[key]===i+1?"on":"",title:o[1],"aria-label":c.label+": "+o[1],"aria-pressed":S.conf[key]===i+1,onclick:function(){if(S.conf[key]===i+1)delete S.conf[key];else S.conf[key]=i+1;save();render()}},o[0])})),ext(Q+"#"+s+"="+c.q,"Τεστ","sm")))});
+  grid.append(h("div",{class:"card ch "+(done?"done":""),style:color(s),"data-ch":key},h("div",{class:"grow"},h("div",{class:"meta"},h("span",{class:"tag"},c.label),(KNOWN[s]||[]).indexOf(c.k)>-1?h("span",{class:"pill"},"ήδη διαβασμένο"):null,t?h("button",{class:"linkb",type:"button",onclick:function(){goDay(t.date)}},(done?"✓ ":"")+nice(t.date)):null,ex?h("button",{class:"linkb",type:"button",onclick:function(){goDay(ex.date)}},(S.done[ex.id]?"✓ ":"")+"ασκήσεις "+short(ex.date)):null),h("div",{class:"t"},c.t),S.read[key]?h("div",{class:"mut"},"📖 Διαβάστηκε "+short(S.read[key])):null,(function(){var r=rec.filter(function(x){return x.items[s].ch.indexOf(c.k)>-1});return r.length?h("div",{class:"mut"},"🔁 "+r.map(function(x){return(S.done[x.id]?"✓":"")+short(x.date)}).join(" · ")):null})()),
+   h("div",{class:"conf"},COL.map(function(o,i){return h("button",{type:"button",class:S.conf[key]===i+1?"on":"",title:o[1],"aria-label":c.label+": "+o[1],"aria-pressed":S.conf[key]===i+1,onclick:function(){if(S.conf[key]===i+1)delete S.conf[key];else S.conf[key]=i+1;save();render()}},o[0])})),ext(Q+"#"+s+"="+c.q,"Τεστ","sm")))});
 },
 focus:function(v){if(S.lenV!==3){S.timer=null;S.pending=null;S.lenV=3;save()}sessionView(v)},
 more:function(v){
@@ -652,7 +675,7 @@ var NAV=[["home","M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10","Αρχική"],["day","M
 function icon(d){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("d",d);s.append(p);return s}
 function render(){
  var n=document.getElementById("nav");n.textContent="";
- NAV.forEach(function(x){n.append(h("button",{type:"button","aria-current":view===x[0]?"page":null,onclick:function(){view=x[0];hsel=null;render();scrollTo(0,0)}},icon(x[1]),h("small",null,x[2])))});
+ NAV.forEach(function(x){n.append(h("button",{type:"button","aria-current":view===x[0]?"page":null,onclick:function(){closeAsk();view=x[0];hsel=null;render();scrollTo(0,0)}},icon(x[1]),h("small",null,x[2])))});
  var v=document.getElementById("view"),open=render.last===view?[].map.call(v.querySelectorAll("details.card"),function(d){return d.open}):[];
  if(render.last!==view){v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter")}
  render.last=view;v.textContent="";V[view](v);
@@ -663,7 +686,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225005120",NOTES=["Αρχική: «Πόσο έχεις διαβάσει», συνολικά και ανά μάθημα.", "Στη «Μελέτη» βλέπεις ποιες ασκήσεις των μαθημάτων να λύσεις."];
+var BUILD="20261225005729",NOTES=["Όταν τσεκάρεις ένα κουτάκι, σε ρωτάει πόσο καλά το ξέρεις. Τα 🔴 και 🟡 μαζεύονται στη «Μελέτη».", "Τα ποσοστά μπήκαν δεξιά από το πρόγραμμα της ημέρας."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
