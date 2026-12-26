@@ -289,21 +289,24 @@ E("2027-01-11","A","cl","Επιπλέον για το εργαστήριο: ξα
  var pos=function(t){return{date:t.date,slot:t.slot}};
  var read=BASE.filter(function(t){return t.gap&&t.s in RANK||t.type==="new"&&t.s in RANK}).filter(function(t){return t.date<="2027-01-15"});
  var free=read.map(pos).sort(cmp);
- /* η Πληροφορική διαβάζεται μετά τα Διακριτά: οι θέσεις της στο τέλος μένουν ανάσα */
- read.filter(function(t){return t.s==="ip"}).forEach(function(t){BASE.splice(BASE.indexOf(t),1)});
- read=read.filter(function(t){return t.s!=="ip"});
- read.sort(function(a,b){return RANK[a.s]-RANK[b.s]||a.ch[0]-b.ch[0]}).forEach(function(t,i){put(t,free[i])});
+ /* διάσπαρτα: κάθε μάθημα απλώνεται ως τη δική του λήξη (ημέρες από 28/12). Ο Προγραμματισμός γράφεται πρώτος, άρα τελειώνει νωρίτερα */
+ var SPAN={c:10,l:18,d:18,ip:18},n={},i={};
+ read.forEach(function(t){n[t.s]=(n[t.s]||0)+1});
+ read.sort(function(a,b){return RANK[a.s]-RANK[b.s]||a.ch[0]-b.ch[0]});
+ read.forEach(function(t){i[t.s]=(i[t.s]||0)+1;t.key=i[t.s]/n[t.s]*SPAN[t.s]});
+ read.slice().sort(function(a,b){return a.key-b.key||RANK[a.s]-RANK[b.s]}).forEach(function(t,k){put(t,free[k])});
+ read.forEach(function(t){delete t.key});
  var ex=BASE.filter(function(t){return t.type==="ex"&&!t.gap&&t.s in RANK&&t.slot==="E"&&t.date<="2027-01-15"});
  var slots=ex.map(pos).sort(cmp);
  var ready=function(t){return read.filter(function(r){return r.s===t.s&&r.ch.some(function(k){return t.ch.indexOf(k)>-1})}).map(at).sort().pop()||""};
- ex.sort(function(a,b){return RANK[a.s]-RANK[b.s]||a.ch[0]-b.ch[0]}).forEach(function(t){
+ ex.sort(function(a,b){return ready(a)<ready(b)?-1:ready(a)>ready(b)?1:RANK[a.s]-RANK[b.s]}).forEach(function(t){
   for(var i=0;i<slots.length;i++)if(at(slots[i])>ready(t)){put(t,slots.splice(i,1)[0]);return}
   t.left=true});
- /* όσες ασκήσεις Διακριτών δεν χωράνε ενώνονται με εκείνες της 16/1 */
- var out=BASE.filter(function(t){return t.left});
- if(out.length){var last=BASE.filter(function(t){return t.type==="ex"&&t.s==="d"&&t.date==="2027-01-16"})[0];
-  out.forEach(function(t){BASE.splice(BASE.indexOf(t),1);last.ch=t.ch.concat(last.ch)});
-  last.ch.sort();last.q=last.ch.join(",");last.text="Ασκήσεις κεφ. "+last.ch.join(", ")+" χωρίς λύσεις. Τα λάθη στο τετράδιο λαθών"}
+ /* όσες ασκήσεις δεν χωράνε ενώνονται με εκείνες του ίδιου μαθήματος στις 16/1 */
+ BASE.filter(function(t){return t.left}).forEach(function(t){
+  var last=BASE.filter(function(x){return x.type==="ex"&&x.s===t.s&&x.date==="2027-01-16"})[0];
+  BASE.splice(BASE.indexOf(t),1);last.ch=t.ch.concat(last.ch).sort(function(a,b){return a-b});last.q=last.ch.join(",");
+  last.text="Ασκήσεις κεφ. "+last.ch.join(", ")+" χωρίς λύσεις. Τα λάθη στο τετράδιο λαθών"});
 })();
 (function(){
  var drop=function(date,slot,s){BASE.filter(function(t){return t.date===date&&t.slot===slot&&t.s===s&&t.type==="ex"}).forEach(function(t){BASE.splice(BASE.indexOf(t),1)})};
@@ -311,20 +314,21 @@ E("2027-01-11","A","cl","Επιπλέον για το εργαστήριο: ξα
  E("2027-01-21","C","d","Ασκήσεις κεφ. 1–3 ξανά, χωρίς λύσεις",1,3);
  E("2027-01-23","C","d","Ασκήσεις κεφ. 4–5 ξανά, χωρίς λύσεις",4,5);
  E("2027-01-26","C","d","Ασκήσεις κεφ. 6–7 ξανά, χωρίς λύσεις",6,7);
- E("2027-01-15","B","d","Ασκήσεις κεφ. 1–4 ξανά, χωρίς λύσεις",1,4);
- N("2027-01-28","B","ip",1,5);N("2027-01-29","A","ip",6,10);N("2027-01-29","B","ip",11,15);
+ E("2027-01-28","B","ip","Τεστ κεφ. 6–10",6,10);E("2027-01-29","A","ip","Τεστ κεφ. 11–15",11,15);E("2027-01-29","B","ip","Ξανά οι λάθος ερωτήσεις",1,15);
+ var old=BASE.filter(function(t){return t.date==="2027-01-17"&&t.slot==="B"&&t.type==="past"})[0];
+ if(old){old.date="2027-01-10";old.slot="E";old.id="2027-01-10Ec1";old.text="Πριν το εργαστήριο: θέμα Ιαν 2025 σε χαρτί και λίστα λαθών (60΄, όσα προλαβαίνεις)"}
+ E("2027-01-07","E","c","Ασκήσεις κώδικα, διαλέξεις 0–17, χωρίς σημειώσεις",0,17);
+ E("2027-01-17","B","c","Η λίστα λαθών από τα θέματα ξανά. Νωρίς για ύπνο",0,23);
  var K=function(date,slot,text){add(date,slot,"c","rev",text)};
  var how=": διάβασε κάθε παράδειγμα κώδικα και εξήγησε τι κάνει, τρέξε όσα σε δυσκολεύουν";
  K("2026-12-31","C","Σημειώσεις K04, σελ. 19–72 (ροή ελέγχου, συναρτήσεις, αναδρομή)"+how);
  /* 1/1 το μεσημέρι δεν γίνεται: το διάβασμα των 13:30 πάει το πρωί */
  BASE.filter(function(t){return t.date==="2027-01-01"&&t.slot==="B"}).forEach(function(t){t.slot="A";t.id="2027-01-01A"+t.s+"1"});
  K("2027-01-07","B","Σημειώσεις K04, σελ. 73–108 (δείκτες, πίνακες, συμβολοσειρές)"+how);
- K("2027-01-02","E","Σημειώσεις K04, σελ. 161–182 (ταξινόμηση, αναζήτηση, συχνά λάθη)"+how);
+ K("2027-01-03","E","Σημειώσεις K04, σελ. 161–182 (ταξινόμηση, αναζήτηση, συχνά λάθη)"+how);
  K("2027-01-08","A","Σημειώσεις K04, σελ. 109–160 (δομές, λίστες, δέντρα, αρχεία, προεπεξεργαστής)"+how);
  K("2027-01-16","M","Σημειώσεις K04: ξαναγράψε χωρίς να κοιτάς τα παραδείγματα που σε δυσκόλεψαν");
 })();
-/* το πρόγραμμα διαβάσματος σβήστηκε 26/12: μένουν μόνο εξετάσεις και προθεσμίες */
-BASE=BASE.filter(function(t){return t.type==="exam"});
 var KNOWN={c:range(0,17),l:range(1,10),d:range(1,6),ld:[1],ip:[1,2,3]};
 var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
 var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:45",C:"19:45–20:45"}};
@@ -722,7 +726,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261226203144",NOTES=["Το πρόγραμμα διαβάσματος σβήστηκε. Έμειναν οι εξετάσεις και οι προθεσμίες."];
+var BUILD="20261226203732",NOTES=["Νέο πρόγραμμα: μαθήματα απλωμένα, όλη η ύλη Λ.Σ. και Προγραμματισμού πριν τα εργαστήρια."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
