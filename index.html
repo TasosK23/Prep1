@@ -547,7 +547,7 @@ function toggle(t,v){var was=t.date;markDone(t,v);render();if(!v)closeAsk();
 /* επόμενες εργασίες, για όταν τελειώνεις νωρίτερα (οι ανακλήσεις όχι: χρειάζονται κενό ημερών) */
 function ahead(){var day=clamp(today());return tasks().filter(function(t){return t.date>day&&!S.done[t.id]&&t.type!=="recall"&&t.type!=="exam"})
  .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:mins(timeOf(a.date,a.slot))-mins(timeOf(b.date,b.slot))})}
-var aheadN=3,hsel=null;
+var aheadN=3,aheadS=null,aheadO=false,hsel=null;
 /* ποσοστά διαβάσματος: μόνο εργασίες μελέτης του πλάνου */
 function statsCard(all){
  var L=all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&t.type!=="work"&&SUB[t.s]&&COURSES.indexOf(t.s)>-1}),tot=ratio(L);
@@ -555,10 +555,14 @@ function statsCard(all){
  return h("section",{class:"card statsbox"},line("Όλα τα μαθήματα",tot,"Έχεις τσεκάρει "+tot.n+" από τα "+tot.all+" κουτάκια διαβάσματος του προγράμματος"),
   COURSES.map(function(s){var r=ratio(L.filter(function(t){return t.s===s})),g=CH[s].filter(function(c){return S.conf[s+"-"+c.k]===3}).length;
    return line(SUB[s].n,r,r.n+" από "+r.all+" κουτάκια · "+g+" από "+CH[s].length+(s==="c"?" διαλέξεις":" κεφάλαια")+" 🟢",color(s))}))}
-function aheadBox(open){var L=ahead();if(!L.length)return null;
- var d=h("details",{class:"card ahead"},h("summary",null,"⏭ Τελείωσες νωρίτερα; Προχώρα στις επόμενες μέρες"),h("div",{class:"mut"},"Τσέκαρε ό,τι κάνεις. Με τη σειρά που φαίνονται, ώστε η θεωρία να έρχεται πριν από τις ασκήσεις."),
-  L.slice(0,aheadN).map(function(t){return card(t,true)}),L.length>aheadN?btn("Δείξε περισσότερα",function(){aheadN+=5;render()},"sm"):null);
- if(open)d.open=true;return d}
+function aheadBox(open){var all=ahead();if(!all.length)return null;
+ var L=all.filter(function(t){return!aheadS||t.s===aheadS});
+ var pick=function(s,name){return btn(name,function(){aheadS=s;aheadN=3;aheadO=true;render()},"sm"+(aheadS===s?" pri":""),{"aria-pressed":aheadS===s})};
+ var d=h("details",{class:"card ahead",ontoggle:function(){aheadO=this.open}},h("summary",null,"⏭ Τελείωσες νωρίτερα; Διάβασε κάτι παραπάνω"),
+  h("div",{class:"mut"},"Διάλεξε μάθημα και τσέκαρε ό,τι κάνεις. Φεύγει από τη μελλοντική του μέρα και μετράει σήμερα."),
+  h("div",{class:"tabs"},pick(null,"Όλα"),COURSES.filter(function(s){return all.some(function(t){return t.s===s})}).map(function(s){return pick(s,SUB[s].n)})),
+  L.slice(0,aheadN).map(function(t){return card(t,true)}),L.length?null:h("p",{class:"mut"},"Δεν έμεινε κάτι σε αυτό το μάθημα."),L.length>aheadN?btn("Δείξε περισσότερα",function(){aheadN+=5;aheadO=true;render()},"sm"):null);
+ if(open||aheadO)d.open=true;return d}
 function move(t,to){
  if(!to||to===t.date)return;
  if(t.type==="new"&&to>FREEZE&&!confirm("Αυτό είναι νέα ύλη και θα πάει μετά τις 17/1, ανάμεσα στις εξετάσεις. Να μεταφερθεί;"))return;
@@ -726,7 +730,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261226203943",NOTES=["Διορθώθηκαν τα κεφάλαια στις ασκήσεις των δύο Κυριακών."];
+var BUILD="20261226204305",NOTES=["Όταν τελειώνεις νωρίτερα, διαλέγεις μάθημα και προχωράς. Ό,τι τσεκάρεις φεύγει από τις επόμενες μέρες."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
