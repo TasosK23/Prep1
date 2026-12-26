@@ -147,7 +147,7 @@ var SUB={
  ld:{n:"Λογική Σχεδίαση",c:"#f59e0b"},l:{n:"Γραμμική Άλγεβρα",c:"#eab308"},d:{n:"Διακριτά",c:"#22c55e"},
  c:{n:"Προγραμματισμός C",c:"#6d8dff"},ip:{n:"Εισ. Πληροφορική",c:"#14b8a6"},
  hw:{n:"hw3 · crossw",c:"#a855f7"},lab:{n:"3η εργασία Λ.Σ.",c:"#ec4899"},
- ldl:{n:"Εργαστήριο Λ.Σ.",c:"#f97316"},cl:{n:"Εργαστήριο C",c:"#0ea5e9"},own:{n:"Δικό μου",c:"#94a3b8"},rv:{n:"Επανάληψη από μνήμης",c:"#38bdf8"}};
+ ldl:{n:"Εργαστήριο Λ.Σ.",c:"#f97316"},cl:{n:"Εργαστήριο C",c:"#0ea5e9"},own:{n:"Δικό μου",c:"#94a3b8"},mix:{n:"Ανακατεμένες ασκήσεις",c:"#f472b6"},rv:{n:"Επανάληψη από μνήμης",c:"#38bdf8"}};
 var COURSES=["c","ld","l","d","ip"];
 var TYPES={recall:"Ανάκληση",new:"Νέα ύλη",ex:"Ασκήσεις",past:"Παλιό θέμα",rev:"Επανάληψη",work:"Εργασία",exam:"Εξέταση",own:"Δικό μου"};
 /* τίτλοι κεφαλαίων: ίδια αρίθμηση με το Queasy, εκτός από τη Λογική Σχεδίαση (κεφάλαιο βιβλίου -> 2 ενότητες Queasy) */
@@ -274,6 +274,8 @@ E("2027-01-16","B","l","Ασκήσεις κεφ. 20–21 χωρίς λύσεις
 E("2027-01-16","E","c","Μικτές ασκήσεις κώδικα σε όλη την ύλη",0,23);
 E("2027-01-17","E","l","Ξανά τα αδύναμα κεφάλαια",1,21);
 E("2027-01-16","M","ip","Τεστ σε όλη την ύλη της Πληροφορικής και ξανά τα λάθη",1,15);
+E("2027-01-03","C","mix","Μία άσκηση ανά κεφάλαιο από διαφάνειες ή παλιά θέματα, ξεκίνα από τα 🔴: Λ.Σ. 1–4, Άλγεβρα 1–12, C διαλ. 0–13, Διακριτά 1–2");
+E("2027-01-10","C","mix","Μία άσκηση ανά κεφάλαιο από διαφάνειες ή παλιά θέματα, ξεκίνα από τα 🔴: Λ.Σ. 5 (πρώτα, αύριο εξετάζεσαι), Άλγεβρα 13–16, C διαλ. 14–23, Διακριτά 3–4, Πληροφορική 1–3");
 BASE.forEach(function(t){if(t.text.indexOf("Κάλυψη κενών")===0||t.text.indexOf("Εργαστήριο ασκήσεων")===0)t.gap=true});
 var KNOWN={c:range(0,17),l:range(1,10),d:range(1,6),ld:[1],ip:[1,2,3]};
 var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
@@ -392,7 +394,7 @@ function stepBody(t,x){
   why("σταματάς όταν μπορείς να το κάνεις, όχι όταν περάσουν κάποια λεπτά."),
   h("div",{class:"tabs"},btn("Επόμενη άσκηση",function(){redo("try")},"pri"),btn("Τους έλυσα όλους ✓",function(){finish(t,x)}))];
  return[h("h2",null,t.type==="recall"?"Θυμήσου χωρίς να κοιτάς":"Λύσε χωρίς να κοιτάς"),
-  t.type==="recall"?steps("Γράψε ό,τι θυμάσαι: ορισμούς και μεθόδους.","Κάνε το τεστ."):steps("Λύσε μία άσκηση.","Χωρίς βιβλίο και λύσεις.","Μετά έλεγξε αν βγήκε σωστή."),
+  t.type==="recall"?steps("Δες μόνο τους τίτλους και πες 1–2 πράγματα για τον καθένα.","Άνοιξε μόνο όσα δεν σου ήρθαν και κάνε το τεστ."):steps("Λύσε μία άσκηση.","Χωρίς βιβλίο και λύσεις.","Μετά έλεγξε αν βγήκε σωστή."),
   why("η προσπάθεια να το βγάλεις από το μυαλό σου είναι που το στερεώνει, περισσότερο από το ξαναδιάβασμα."),exBox(t),testLink(t),mistake(t),
   h("div",{class:"tabs"},btn("✅ Σωστό, χωρίς βοήθεια",function(){x.ok++;redo("good")},"pri"),btn("❌ Κόλλησα ή λάθος",function(){x.stuck++;redo("learn")})),
   h("div",{class:"tabs"},btn("Σταματάω για τώρα",function(){finish(t,x)},"sm"))]}
@@ -445,7 +447,7 @@ function recalls(){
    t.ch.forEach(function(c){if(it.ch.indexOf(c)<0)it.ch.push(c)});t.q.split(",").forEach(function(q){if(it.q.indexOf(q)<0)it.q.push(q)});it.src.push(t.id)})});
  recKey=key;
  return recMemo=Object.keys(days).sort().map(function(d){return{id:"R"+d,date:d,slot:"R",s:"rv",type:"recall",items:days[d],
-  text:"Χωρίς σημειώσεις: γράψε ό,τι θυμάσαι για το καθένα, μετά τεστ. Ξεκίνα από τα πιο αδύναμα."}})}
+  text:"Δες μόνο τους τίτλους, πες 1–2 πράγματα για τον καθένα και άνοιξε μόνο όσα δεν σου ήρθαν. Μετά τεστ."}})}
 function span(a){a=a.slice().sort(function(x,y){return x-y});var out=[],i=0,j;while(i<a.length){j=i;while(a[j+1]===a[j]+1)j++;out.push(i===j?""+a[i]:a[i]+"–"+a[j]);i=j+1}return out.join(", ")}
 function tasks(){return BASE.concat(S.custom,recalls()).map(function(t){var o=Object.assign({},t);o.from=t.date;o.date=S.moved[t.id]||t.date;return o})}
 function timeOf(day,slot){return(OVR[day]&&OVR[day][slot])||T[slot]||""}
@@ -684,7 +686,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261225010950",NOTES=["Έφυγαν οι δύο γραμμές κάτω από την ημερομηνία στην Αρχική."];
+var BUILD="20261226200421",NOTES=["Νέο: ανακατεμένες ασκήσεις τις Κυριακές 3/1 και 10/1 (18:30–20:30).", "Πιο απλή επανάληψη από μνήμης."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
