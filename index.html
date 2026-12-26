@@ -323,6 +323,8 @@ E("2027-01-11","A","cl","Επιπλέον για το εργαστήριο: ξα
  K("2027-01-08","A","Σημειώσεις K04, σελ. 109–160 (δομές, λίστες, δέντρα, αρχεία, προεπεξεργαστής)"+how);
  K("2027-01-16","M","Σημειώσεις K04: ξαναγράψε χωρίς να κοιτάς τα παραδείγματα που σε δυσκόλεψαν");
 })();
+/* το πρόγραμμα διαβάσματος σβήστηκε 26/12: μένουν μόνο εξετάσεις και προθεσμίες */
+BASE=BASE.filter(function(t){return t.type==="exam"});
 var KNOWN={c:range(0,17),l:range(1,10),d:range(1,6),ld:[1],ip:[1,2,3]};
 var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
 var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:45",C:"19:45–20:45"}};
@@ -413,7 +415,7 @@ function dayList(box){
  var day=clamp(today()),all=on(day).filter(studyable),open=queue(),next=ahead().filter(studyable).slice(0,3);
  box.append(h("h2",null,day===today()?"Τι θα διαβάσεις;":"Πρώτη μέρα: "+nice(day)));
  all.forEach(function(t){box.append(row(t,!!open.length&&t.id===open[0].id))});
- if(!open.length){box.append(h("p",{class:"center"},h("b",null,next.length?"✓ Τελείωσες τη σημερινή μελέτη.":"🎉 Τελείωσες όλη τη μελέτη του πλάνου.")));
+ if(!open.length){box.append(h("p",{class:"center"},h("b",null,next.length?"✓ Τελείωσες τη σημερινή μελέτη.":BASE.some(function(t){return t.type!=="exam"})?"🎉 Τελείωσες όλη τη μελέτη του πλάνου.":"Δεν υπάρχει πρόγραμμα αυτή τη στιγμή.")));
   if(next.length){box.append(h("h3",null,"Αν θες, προχώρα"));next.forEach(function(t,i){box.append(row(t,!i))})}}
  var again=[];COURSES.forEach(function(s){CH[s].forEach(function(c){var v=S.conf[s+"-"+c.k];if(v===1||v===2)again.push([v,s,c])})});
  if(again.length){again.sort(function(a,b){return a[0]-b[0]});box.append(h("h3",null,"Να ξαναδιαβάσεις"));again.slice(0,6).forEach(function(a){var s=a[1],c=a[2];
@@ -610,7 +612,7 @@ home:function(v){
  var behind=all.filter(function(t){return t.type!=="exam"&&t.type!=="recall"&&!S.done[t.id]&&t.date<now&&t.date<=FREEZE}).length;
  if(behind&&!hsel)box.append(h("div",{class:"card note"},"⚠ Έχεις "+behind+" ατσεκάριστα κουτάκια από προηγούμενες μέρες. Πρέπει να βγουν πριν τις 18/1."));
  box.append(h("div",null,timeline(day)));
- side.append(h("h3",null,"Πόσο έχεις διαβάσει"),statsCard(all));
+ if(BASE.some(function(t){return t.type!=="exam"}))side.append(h("h3",null,"Πόσο έχεις διαβάσει"),statsCard(all));
  if(!hsel){var a=aheadBox(dr.all>0&&dr.n===dr.all);if(a)box.append(a);
   var L=late();if(L.length)box.append(h("details",{class:"card"},h("summary",null,"⏳ Εκκρεμή ("+L.length+")"),btn("Μοίρασέ τα στις επόμενες μέρες",function(){spread(L)},"pri"),L.map(function(t){return card(t,true)})))}
  var weak=[];COURSES.forEach(function(s){CH[s].forEach(function(c){if(S.conf[s+"-"+c.k]===1)weak.push([s,c])})});
@@ -720,7 +722,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261226202706",NOTES=["Πρωτοχρονιά: ελεύθερο μεσημέρι."];
+var BUILD="20261226203144",NOTES=["Το πρόγραμμα διαβάσματος σβήστηκε. Έμειναν οι εξετάσεις και οι προθεσμίες."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
