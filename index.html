@@ -289,6 +289,9 @@ E("2027-01-11","A","cl","Επιπλέον για το εργαστήριο: ξα
  var pos=function(t){return{date:t.date,slot:t.slot}};
  var read=BASE.filter(function(t){return t.gap&&t.s in RANK||t.type==="new"&&t.s in RANK}).filter(function(t){return t.date<="2027-01-15"});
  var free=read.map(pos).sort(cmp);
+ /* η Πληροφορική διαβάζεται μετά τα Διακριτά: οι θέσεις της στο τέλος μένουν ανάσα */
+ read.filter(function(t){return t.s==="ip"}).forEach(function(t){BASE.splice(BASE.indexOf(t),1)});
+ read=read.filter(function(t){return t.s!=="ip"});
  read.sort(function(a,b){return RANK[a.s]-RANK[b.s]||a.ch[0]-b.ch[0]}).forEach(function(t,i){put(t,free[i])});
  var ex=BASE.filter(function(t){return t.type==="ex"&&!t.gap&&t.s in RANK&&t.slot==="E"&&t.date<="2027-01-15"});
  var slots=ex.map(pos).sort(cmp);
@@ -301,6 +304,22 @@ E("2027-01-11","A","cl","Επιπλέον για το εργαστήριο: ξα
  if(out.length){var last=BASE.filter(function(t){return t.type==="ex"&&t.s==="d"&&t.date==="2027-01-16"})[0];
   out.forEach(function(t){BASE.splice(BASE.indexOf(t),1);last.ch=t.ch.concat(last.ch)});
   last.ch.sort();last.q=last.ch.join(",");last.text="Ασκήσεις κεφ. "+last.ch.join(", ")+" χωρίς λύσεις. Τα λάθη στο τετράδιο λαθών"}
+})();
+(function(){
+ var drop=function(date,slot,s){BASE.filter(function(t){return t.date===date&&t.slot===slot&&t.s===s&&t.type==="ex"}).forEach(function(t){BASE.splice(BASE.indexOf(t),1)})};
+ [["2027-01-16","M"],["2027-01-21","C"],["2027-01-23","C"],["2027-01-26","C"],["2027-01-28","B"],["2027-01-29","A"],["2027-01-29","B"]].forEach(function(p){drop(p[0],p[1],"ip")});
+ E("2027-01-21","C","d","Ασκήσεις κεφ. 1–3 ξανά, χωρίς λύσεις",1,3);
+ E("2027-01-23","C","d","Ασκήσεις κεφ. 4–5 ξανά, χωρίς λύσεις",4,5);
+ E("2027-01-26","C","d","Ασκήσεις κεφ. 6–7 ξανά, χωρίς λύσεις",6,7);
+ E("2027-01-15","B","d","Ασκήσεις κεφ. 1–4 ξανά, χωρίς λύσεις",1,4);
+ N("2027-01-28","B","ip",1,5);N("2027-01-29","A","ip",6,10);N("2027-01-29","B","ip",11,15);
+ var K=function(date,slot,text){add(date,slot,"c","rev",text)};
+ var how=": διάβασε κάθε παράδειγμα κώδικα και εξήγησε τι κάνει, τρέξε όσα σε δυσκολεύουν";
+ K("2026-12-31","C","Σημειώσεις K04, σελ. 19–72 (ροή ελέγχου, συναρτήσεις, αναδρομή)"+how);
+ K("2027-01-01","A","Σημειώσεις K04, σελ. 73–108 (δείκτες, πίνακες, συμβολοσειρές)"+how);
+ K("2027-01-02","E","Σημειώσεις K04, σελ. 161–182 (ταξινόμηση, αναζήτηση, συχνά λάθη)"+how);
+ K("2027-01-08","A","Σημειώσεις K04, σελ. 109–160 (δομές, λίστες, δέντρα, αρχεία, προεπεξεργαστής)"+how);
+ K("2027-01-16","M","Σημειώσεις K04: ξαναγράψε χωρίς να κοιτάς τα παραδείγματα που σε δυσκόλεψαν");
 })();
 var KNOWN={c:range(0,17),l:range(1,10),d:range(1,6),ld:[1],ip:[1,2,3]};
 var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
@@ -699,7 +718,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261226201952",NOTES=["Επιπλέον προετοιμασία για τα δύο εργαστήρια στις 8/1 και 11/1."];
+var BUILD="20261226202448",NOTES=["Νέο: οι σημειώσεις K04 μπήκαν στο πρόγραμμα του Προγραμματισμού.", "Η Πληροφορική διαβάζεται πλέον μετά τα Διακριτά (28–29/1)."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
