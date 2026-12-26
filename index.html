@@ -398,10 +398,23 @@ function stepBody(t,x){
   why("η προσπάθεια να το βγάλεις από το μυαλό σου είναι που το στερεώνει, περισσότερο από το ξαναδιάβασμα."),exBox(t),testLink(t),mistake(t),
   h("div",{class:"tabs"},btn("✅ Σωστό, χωρίς βοήθεια",function(){x.ok++;redo("good")},"pri"),btn("❌ Κόλλησα ή λάθος",function(){x.stuck++;redo("learn")})),
   h("div",{class:"tabs"},btn("Σταματάω για τώρα",function(){finish(t,x)},"sm"))]}
+/* χρονόμετρο 25/5: μετράει με ώρα λήξης, άρα αντέχει σε ανανέωση και αλλαγή καρτέλας */
+function pomoLeft(){return S.pomo?Math.max(0,Math.ceil((S.pomo.end-Date.now())/1000)):1500}
+function pomoText(){var p=S.pomo;return!p?"25΄ διάβασμα, 5΄ διάλειμμα":p.wait?"Τέλος διαλείμματος. Πάμε για τον επόμενο γύρο;":p.brk?"☕ Διάλειμμα":"📖 Διάβασμα · γύρος "+p.n}
+function pomoStart(n){audio();S.pomo={end:Date.now()+1500000,brk:false,n:n,wait:false};save();render()}
+function pomoCard(){var p=S.pomo;
+ return h("div",{class:"card center pomo"},h("div",{id:"pomotime",class:"clock"},fmt(p&&p.wait?0:pomoLeft())),h("p",{id:"pomotext",class:"mut"},pomoText()),
+  h("div",{class:"tabs mid"},!p?btn("▶ Ξεκίνα 25/5",function(){pomoStart(1)},"pri"):p.wait?btn("▶ Γύρος "+(p.n+1),function(){pomoStart(p.n+1)},"pri"):null,
+   p?btn("Μηδενισμός",function(){S.pomo=null;save();render()},"sm"):null))}
+setInterval(function(){var p=S.pomo;if(!p||p.wait)return;
+ if(!pomoLeft()){beep();if(p.brk){p.wait=true;save();render();return}
+  p.brk=true;p.end=Date.now()+300000;save();toast("Διάλειμμα 5 λεπτών")}
+ var a=document.getElementById("pomotime");if(a){a.textContent=fmt(pomoLeft());document.getElementById("pomotext").textContent=pomoText()}},500);
 function sessionView(v){
  var box=h("div",{class:"study"});v.append(box);
  var x=S.study,t=x&&(x.task.indexOf("free:")===0?freeTask(x.task):tasks().filter(function(a){return a.id===x.task})[0]);
  if(x&&(!t||S.done[t.id])){S.study=null;S.timer=null;save();t=null}
+ if(!t||t.type!=="past")box.append(pomoCard());
  if(!t){if(pick){picker(box);return}dayList(box)}
  else{box.append(backBtn("Λίστα",function(){if(S.timer&&!confirm("Το χρονόμετρο θα μηδενιστεί. Να βγεις;"))return;S.study=null;S.timer=null;save();render()}),
    h("div",{class:"card",style:color(t.s)},h("div",{class:"mut"},t.type==="recall"?titleOf(t):SUB[t.s].n+" · "+shortText(t)),stepBody(t,x)));
@@ -412,7 +425,7 @@ function sessionView(v){
   h("p",{class:"mut"},"Δεν υπάρχει αποδεδειγμένα σωστός αριθμός λεπτών. Κάνε διάλειμμα όταν πέφτει η συγκέντρωση, ιδανικά μετά από μια άσκηση."),
   ext("https://journals.sagepub.com/doi/full/10.1177/09637214221100484","🔗 Η έρευνα")))}
 /* ---------- κατάσταση ---------- */
-var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{},read:{}};
+var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{},read:{},pomo:null};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -531,7 +544,7 @@ function late(){var now=today();return tasks().filter(function(t){return t.date<
 function streak(){var d=today(),n=0,all=tasks();
  function full(day){var l=all.filter(function(t){return t.date===day&&t.type!=="exam"});return l.length&&l.every(function(t){return S.done[t.id]})}
  if(full(d))n++;d=shift(d,-1);while(d>=START&&full(d)){n++;d=shift(d,-1)}return n}
-function goDay(d){sel=d;view="day";render();scrollTo(0,0)}
+function goDay(d){d=clamp(d);view="home";hsel=d===clamp(today())?null:d;render();scrollTo(0,0)}
 
 /* ---------- οθόνες ---------- */
 var HOWTO=["Γράψε τι δίνεται και τι ζητείται.","Βρες τον τύπο της άσκησης και ποιος ορισμός ή μέθοδος ταιριάζει.","Δοκίμασε 10′ μόνος σου, ακόμα κι αν δεν βγαίνει.","Αν κολλήσεις, δες μόνο το επόμενο βήμα της λύσης, κλείσ' την και συνέχισε.","Στο τέλος γράψε σε μία γραμμή το «κλειδί» της άσκησης.","Σε κάθε σετ ανακάτεψε τύπους, ώστε να μαθαίνεις και να αναγνωρίζεις ποια μέθοδος ταιριάζει.","Ξαναλύσ' την μετά από 2 μέρες χωρίς βοήθεια. Αν δεν βγαίνει, πήγαινέ τη στο τετράδιο λαθών."];
@@ -559,21 +572,6 @@ home:function(v){
  var open=S.errors.filter(function(e){return!e.fixed}).length;
  if(open)box.append(h("div",{class:"card row"},h("span",null,"📕 ",h("b",null,String(open))," ανοιχτά λάθη"),btn("Δες τα",function(){view="courses";var e=S.errors.filter(function(e){return!e.fixed})[0];course=e.s;render()},"sm")));
 },
-day:function(v){
- var strip=h("div",{class:"strip"});
- var i,d;for(i=-3;i<=3;i++){d=shift(sel,i);if(d<START||d>END)continue;(function(d){var r=ratio(on(d));
-  strip.append(h("button",{class:"dayb"+(d===sel?" cur":"")+(r.all&&r.n===r.all?" full":""),type:"button","aria-label":nice(d),onclick:function(){sel=d;render()}},h("small",null,WS[dt(d).getDay()]),h("b",null,short(d))))})(d)}
- var r=ratio(on(sel));
- var L=h("div"),R=h("div");v.append(h("div",{class:"cols"},L,R));
- L.append(h("div",{class:"row"},btn("‹",function(){sel=clamp(shift(sel,-1));render()},"",{"aria-label":"Προηγούμενη μέρα"}),h("h2",null,nice(sel)+(sel===today()?" · σήμερα":"")),btn("›",function(){sel=clamp(shift(sel,1));render()},"",{"aria-label":"Επόμενη μέρα"})),strip,bar(r.p),h("div",null,timeline(sel)),r.all&&r.n===r.all&&sel<END?h("div",{class:"card center"},h("b",null,"✓ Όλα έγιναν"),h("div",{class:"tabs mid"},btn("Προχώρα στην επόμενη μέρα ▶",function(){sel=clamp(shift(sel,1));render();scrollTo(0,0)},"pri"))):null,
-  h("div",{class:"card"},h("div",{class:"meta"},OVR[sel]?"από 20:45":"από 20:30"),h("b",null,"🎮 Δικός σου χρόνος")));
- R.append(h("h3",null,"Νέα εργασία"));
- var txt=h("input",{type:"text",id:"newt",placeholder:"Νέα δική μου εργασία…",maxlength:120}),sl=h("select",{"aria-label":"Ώρα"},h("option",{value:"M"},"Νωρίς"),h("option",{value:"A"},"Πρωί"),h("option",{value:"B"},"Μεσημέρι"),h("option",{value:"E"},"Πριν το gym"),h("option",{value:"C"},"Απόγευμα"));
- var su=h("select",{"aria-label":"Μάθημα"},Object.keys(SUB).map(function(k){return h("option",{value:k},SUB[k].n)}));su.value="own";
- R.append(h("form",{class:"card form",onsubmit:function(e){e.preventDefault();var x=txt.value.trim();if(!x)return;S.custom.push({id:"u"+Date.now(),date:sel,slot:sl.value,s:su.value,type:"own",text:x});save();render()}},txt,su,sl,h("button",{class:"btn pri"},"+ Προσθήκη")));
- var note=h("textarea",{rows:3,placeholder:"Σημειώσεις της ημέρας: απορίες, λάθη, τι να ξαναδώ…","aria-label":"Σημειώσεις",oninput:function(){if(this.value)S.notes[sel]=this.value;else delete S.notes[sel];save()}});note.value=S.notes[sel]||"";
- R.append(h("h3",null,"Σημειώσεις"),note);
-},
 plan:function(v){
  var p=month.split("-"),y=+p[0],m=+p[1]-1,first=new Date(y,m,1,12),lead=(first.getDay()+6)%7,len=new Date(y,m+1,0).getDate(),all=tasks(),g=h("div",{class:"cal"});
  ["Δε","Τρ","Τε","Πε","Πα","Σα","Κυ"].forEach(function(x){g.append(h("div",{class:"mut center"},x))});
@@ -581,21 +579,13 @@ plan:function(v){
  for(i=1;i<=len;i++)(function(d){var l=all.filter(function(t){return t.date===d}),r=ratio(l),ex=EXAMS.some(function(e){return e[0]===d});
   g.append(h("button",{type:"button",class:"cell"+(ex?" ex":"")+(d===today()?" now":"")+(r.all&&r.n===r.all?" full":""),disabled:d<START||d>END,"aria-label":nice(d),onclick:function(){goDay(d)}},h("b",null,String(dt(d).getDate())),h("span",{class:"dots"},l.map(function(t){return h("i",{style:"background:"+SUB[t.s].c})}))))})(iso(new Date(y,m,i,12)));
  function step(n){var x=new Date(y,m+n,1,12);month=iso(x).slice(0,7);render()}
- var L=h("div"),R=h("div");v.append(h("div",{class:"cols even"},L,R));
+ var L=h("div",{class:"study"});v.append(L);
  L.append(h("div",{class:"row"},btn("‹",function(){step(-1)},"",{disabled:month<=START.slice(0,7),"aria-label":"Προηγούμενος μήνας"}),h("h2",null,MON[m]+" "+y),btn("›",function(){step(1)},"",{disabled:month>=END.slice(0,7),"aria-label":"Επόμενος μήνας"})),h("div",{class:"card"},g,h("div",{class:"mut"},"Κόκκινο πλαίσιο: εξέταση ή προθεσμία. Πάτησε μια μέρα για λεπτομέρειες.")));
- var list=h("div");
- function fill(){list.textContent="";var q=filter.text.toLowerCase();
-  if(!filter.s&&!filter.type&&!q){list.append(h("div",{class:"mut"},"Διάλεξε μάθημα, τύπο ή γράψε κάτι για αναζήτηση."));return}
-  var r=tasks().filter(function(t){return(!filter.s||t.s===filter.s)&&(!filter.type||t.type===filter.type)&&(!q||(t.text+" "+SUB[t.s].n).toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
-  list.append(h("div",{class:"mut"},r.length+" αποτελέσματα"));r.forEach(function(t){list.append(card(t,true))})}
- function select(key,opts,all){var s=h("select",{"aria-label":all,onchange:function(){filter[key]=this.value;fill()}},h("option",{value:""},all),opts.map(function(o){return h("option",{value:o[0]},o[1])}));s.value=filter[key];return s}
- var search=h("input",{type:"search",placeholder:"Αναζήτηση…","aria-label":"Αναζήτηση",oninput:function(){filter.text=this.value;fill()}});search.value=filter.text;
- R.append(h("h3",null,"Αναζήτηση στο πρόγραμμα"),h("div",{class:"form"},search,select("s",Object.keys(SUB).map(function(k){return[k,SUB[k].n]}),"Όλα τα μαθήματα"),select("type",Object.keys(TYPES).map(function(k){return[k,TYPES[k]]}),"Όλοι οι τύποι")),list);fill();
 },
 courses:function(v){
  v.append(h("div",{class:"tabs"},COURSES.map(function(s){return btn(SUB[s].n,function(){course=s;render()},course===s?"pri":"",{"aria-pressed":course===s})})));
  var s=course,fresh=tasks().filter(function(t){return t.s===s&&t.type==="new"}),r=ratio(fresh);
- v.append(h("div",{class:"card"},h("div",{class:"row"},h("b",null,"Ύλη: "+r.n+"/"+r.all+" ενότητες πλάνου"),ext(Q+"#"+s,"📝 Queasy","sm")),bar(r.p,s),h("div",{class:"mut"},"Βαθμολόγησε κάθε κεφάλαιο μετά τις ασκήσεις (🔴 εμφανίζεται στην Αρχική). Το 🔁 δείχνει πότε θα το ξαναθυμηθείς.")));
+ v.append(h("div",{class:"card"},h("div",{class:"row"},h("b",null,"Ύλη: "+r.n+"/"+r.all+" ενότητες πλάνου"),ext(Q+"#"+s,"📝 Queasy","sm")),bar(r.p,s)));
  var rec=recalls().filter(function(x){return x.items[s]});
  var etxt=h("input",{type:"text",id:"newerr",maxlength:160,placeholder:"Τι έκανα λάθος; π.χ. κεφ. 2, ξέχασα…","aria-label":"Νέο λάθος"});
  v.append(h("details",{class:"card"},h("summary",null,"📕 Τετράδιο λαθών ("+S.errors.filter(function(e){return e.s===s&&!e.fixed}).length+" ανοιχτά)"),
@@ -613,10 +603,8 @@ courses:function(v){
 },
 focus:function(v){if(S.lenV!==3){S.timer=null;S.pending=null;S.lenV=3;save()}sessionView(v)},
 more:function(v){
- var now=today(),L=h("div"),R=h("div");v.append(h("div",{class:"cols even"},L,R));
- L.append(h("h3",null,"Εξετάσεις και προθεσμίες"));
- EXAMS.forEach(function(e){var n=diff(e[0],now);L.append(h("div",{class:"card row",style:color(e[3])},h("div",null,h("b",null,e[2]),h("div",{class:"mut"},nice(e[0])+(e[1]?" · "+e[1]:""))),h("b",null,n>0?"σε "+n+" μ.":n===0?"ΣΗΜΕΡΑ":"✓")))});
- R.append(howto(),h("h3",null,"Πώς δουλεύει το πρόγραμμα"),h("div",{class:"card"},h("ul",null,["Ανάκληση από μνήμης: θυμάσαι πρώτα, κοιτάς μετά. Το ξαναδιάβασμα ξεγελάει.","Κατανεμημένη επανάληψη: κάθε ενότητα ξαναβγαίνει μετά από 2, 7 και 16 μέρες (08:00–08:30).","Ανακατεμένη εξάσκηση: διαφορετικά μαθήματα και είδη ασκήσεων μέσα στη μέρα.","Τετράδιο λαθών (καρτέλα Ύλη): κάθε λάθος το ξαναλύνεις μέχρι να βγει χωρίς βοήθεια.","Τα παλιά θέματα λύνονται με όλη τη διάρκεια της εξέτασης, χωρίς σημειώσεις, και διορθώνονται αμέσως.","Μελετάς μέχρι να το λύνεις μόνος σου, όχι για ορισμένα λεπτά (καρτέλα Μελέτη).","Εξήγησε με δικά σου λόγια γιατί ισχύει κάθε βήμα μιας λύσης.","Βίντεο μόνο στο σημείο που κόλλησες, με παύση πριν από κάθε λύση. Το ξαναδιάβασμα και η υπογράμμιση βοηθούν λίγο.","7–9 ώρες ύπνο, ειδικά πριν από εξέταση.","Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."].map(function(x){return h("li",null,x)}))));
+ var R=h("div",{class:"study"});v.append(R);
+ R.append(h("div",{class:"card note"},"Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."));
  var file=h("input",{type:"file",accept:"application/json",hidden:true,onchange:function(){var f=this.files[0];if(!f)return;f.text().then(function(x){var o=JSON.parse(x);if(!o||typeof o.done!=="object")throw 0;load(o);save();theme();render();toast("Η πρόοδος φορτώθηκε")}).catch(function(){toast("Το αρχείο δεν είναι έγκυρο backup")})}});
  R.append(h("h3",null,"Ρυθμίσεις"),h("div",{class:"card tabs"},
   btn("Θέμα: "+{auto:"αυτόματο",light:"φωτεινό",dark:"σκούρο"}[S.theme],function(){S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme];save();theme();render()}),
@@ -671,7 +659,7 @@ function tick(){var t=S.timer,p=document.getElementById("mini");
 var toastT;
 function toast(x,label,fn){var e=document.getElementById("toast");e.textContent=x;if(fn)e.append(h("button",{type:"button",onclick:function(){e.hidden=true;fn()}},label));e.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){e.hidden=true},fn?6000:3000)}
 function theme(){var r=document.documentElement;if(S.theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",S.theme)}
-var NAV=[["home","M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10","Αρχική"],["day","M5 5h14v15H5zM8 3v4M16 3v4M5 10h14M9 15l2 2 4-4","Ημέρα"],["plan","M5 5h14v15H5zM8 3v4M16 3v4M5 10h14M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01","Πλάνο"],["courses","M4 5h5a3 3 0 013 3 3 3 0 013-3h5v13h-5a3 3 0 00-3 2 3 3 0 00-3-2H4zM12 8v12","Ύλη"],["focus","M12 3a9 9 0 100 18 9 9 0 000-18zM10 8.5l5.5 3.5-5.5 3.5z","Μελέτη"],["more","M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4","Άλλα"]];
+var NAV=[["home","M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10","Αρχική"],["plan","M5 5h14v15H5zM8 3v4M16 3v4M5 10h14M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01","Πλάνο"],["courses","M4 5h5a3 3 0 013 3 3 3 0 013-3h5v13h-5a3 3 0 00-3 2 3 3 0 00-3-2H4zM12 8v12","Ύλη"],["focus","M12 3a9 9 0 100 18 9 9 0 000-18zM10 8.5l5.5 3.5-5.5 3.5z","Μελέτη"],["more","M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4","Άλλα"]];
 function icon(d){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("d",d);s.append(p);return s}
 function render(){
  var n=document.getElementById("nav");n.textContent="";
@@ -682,11 +670,11 @@ function render(){
  [].forEach.call(v.querySelectorAll("details.card"),function(d,i){if(open[i])d.open=true});
  tick()}
 document.getElementById("mini").onclick=function(){view="focus";render()};
-addEventListener("keydown",function(e){if(e.target.matches("input,textarea,select"))return;if(view==="day"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){sel=clamp(shift(sel,e.key==="ArrowLeft"?-1:1));render()}});
+addEventListener("keydown",function(e){if(e.target.matches("input,textarea,select"))return;if(view==="home"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){goDay(shift(hsel||clamp(today()),e.key==="ArrowLeft"?-1:1))}});
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261226200421",NOTES=["Νέο: ανακατεμένες ασκήσεις τις Κυριακές 3/1 και 10/1 (18:30–20:30).", "Πιο απλή επανάληψη από μνήμης."];
+var BUILD="20261226201116",NOTES=["Νέο: χρονόμετρο 25/5 στην καρτέλα Μελέτη.", "Πιο καθαρό site: έφυγαν η καρτέλα Ημέρα, η αναζήτηση και οι επαναλήψεις."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
