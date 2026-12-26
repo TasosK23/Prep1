@@ -274,9 +274,32 @@ E("2027-01-16","B","l","Ασκήσεις κεφ. 20–21 χωρίς λύσεις
 E("2027-01-16","E","c","Μικτές ασκήσεις κώδικα σε όλη την ύλη",0,23);
 E("2027-01-17","E","l","Ξανά τα αδύναμα κεφάλαια",1,21);
 E("2027-01-16","M","ip","Τεστ σε όλη την ύλη της Πληροφορικής και ξανά τα λάθη",1,15);
-E("2027-01-03","C","mix","Μία άσκηση ανά κεφάλαιο από διαφάνειες ή παλιά θέματα, ξεκίνα από τα 🔴: Λ.Σ. 1–4, Άλγεβρα 1–12, C διαλ. 0–13, Διακριτά 1–2");
-E("2027-01-10","C","mix","Μία άσκηση ανά κεφάλαιο από διαφάνειες ή παλιά θέματα, ξεκίνα από τα 🔴: Λ.Σ. 5 (πρώτα, αύριο εξετάζεσαι), Άλγεβρα 13–16, C διαλ. 14–23, Διακριτά 3–4, Πληροφορική 1–3");
+E("2027-01-03","C","mix","Μία άσκηση ανά κεφάλαιο από διαφάνειες ή παλιά θέματα, ξεκίνα από τα 🔴: Λ.Σ. 1–4, C διαλ. 0–23, Άλγεβρα 1–11");
+E("2027-01-10","C","mix","Μία άσκηση ανά κεφάλαιο από διαφάνειες ή παλιά θέματα, ξεκίνα από τα 🔴: Λ.Σ. 5 (πρώτα, αύριο εξετάζεσαι), Άλγεβρα 12–21");
 BASE.forEach(function(t){if(t.text.indexOf("Κάλυψη κενών")===0||t.text.indexOf("Εργαστήριο ασκήσεων")===0)t.gap=true});
+/* προτεραιότητα: διαβάζεται πρώτο το μάθημα που γράφεται πρώτο (C, Άλγεβρα, Διακριτά, Πληροφορική).
+   Η Λογική Σχεδίαση κρατάει τις θέσεις της γιατί το εργαστήριο είναι στις 11/1. */
+(function(){
+ var RANK={c:0,l:1,d:2,ip:3},ORD="RMABECX";
+ var at=function(t){return t.date+ORD.indexOf(t.slot)};
+ var cmp=function(a,b){return at(a)<at(b)?-1:at(a)>at(b)?1:0};
+ var put=function(t,p){t.date=p.date;t.slot=p.slot;t.id=p.date+p.slot+t.s+"1"};
+ var pos=function(t){return{date:t.date,slot:t.slot}};
+ var read=BASE.filter(function(t){return t.gap&&t.s in RANK||t.type==="new"&&t.s in RANK}).filter(function(t){return t.date<="2027-01-15"});
+ var free=read.map(pos).sort(cmp);
+ read.sort(function(a,b){return RANK[a.s]-RANK[b.s]||a.ch[0]-b.ch[0]}).forEach(function(t,i){put(t,free[i])});
+ var ex=BASE.filter(function(t){return t.type==="ex"&&!t.gap&&t.s in RANK&&t.slot==="E"&&t.date<="2027-01-15"});
+ var slots=ex.map(pos).sort(cmp);
+ var ready=function(t){return read.filter(function(r){return r.s===t.s&&r.ch.some(function(k){return t.ch.indexOf(k)>-1})}).map(at).sort().pop()||""};
+ ex.sort(function(a,b){return RANK[a.s]-RANK[b.s]||a.ch[0]-b.ch[0]}).forEach(function(t){
+  for(var i=0;i<slots.length;i++)if(at(slots[i])>ready(t)){put(t,slots.splice(i,1)[0]);return}
+  t.left=true});
+ /* όσες ασκήσεις Διακριτών δεν χωράνε ενώνονται με εκείνες της 16/1 */
+ var out=BASE.filter(function(t){return t.left});
+ if(out.length){var last=BASE.filter(function(t){return t.type==="ex"&&t.s==="d"&&t.date==="2027-01-16"})[0];
+  out.forEach(function(t){BASE.splice(BASE.indexOf(t),1);last.ch=t.ch.concat(last.ch)});
+  last.ch.sort();last.q=last.ch.join(",");last.text="Ασκήσεις κεφ. "+last.ch.join(", ")+" χωρίς λύσεις. Τα λάθη στο τετράδιο λαθών"}
+})();
 var KNOWN={c:range(0,17),l:range(1,10),d:range(1,6),ld:[1],ip:[1,2,3]};
 var T={R:"08:00–08:30",M:"08:30–10:00",A:"10:15–12:30",B:"13:30–15:30",E:"15:45–16:45",C:"18:30–20:30"};
 var OVR={"2027-01-07":{A:"09:00–10:45",gym:"18:15–19:45",C:"19:45–20:45"}};
@@ -674,7 +697,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261226201116",NOTES=["Νέο: χρονόμετρο 25/5 στην καρτέλα Μελέτη.", "Πιο καθαρό site: έφυγαν η καρτέλα Ημέρα, η αναζήτηση και οι επαναλήψεις."];
+var BUILD="20261226201733",NOTES=["Νέα σειρά διαβάσματος: πρώτα το μάθημα που γράφεις πρώτο (C, Άλγεβρα, Διακριτά, Πληροφορική)."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
