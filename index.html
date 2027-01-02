@@ -390,6 +390,17 @@ var GYM=["Jump Day (προαιρετικό) ή ξεκούραση","Push","Pull"
 var EXAMS=[["2027-01-09","12:00","Προθεσμία 3ης εργασίας Λ.Σ.","lab"],["2027-01-11","","Εργαστήριο Λογικής Σχεδίασης","ldl"],["2027-01-14","","Εργαστήριο Προγραμματισμού","cl"],["2027-01-15","23:59","Προθεσμία hw3","hw"],["2027-01-18","08:45","Εισαγωγή στον Προγραμματισμό","c"],["2027-01-25","08:45","Γραμμική Άλγεβρα","l"],["2027-01-28","08:45","Διακριτά Μαθηματικά","d"],["2027-02-01","12:00","Εισ. Πληροφορική & Τηλεπικοινωνίες","ip"],["2027-02-05","","Λογική Σχεδίαση (θεωρία)","ld"]];
 var START="2026-12-28",FREEZE="2027-01-17",END="2027-02-05";
 
+/* αναπλήρωση 2/1: σήμερα και αύριο με σειρά, τα υπόλοιπα μοιρασμένα */
+(function(){
+ function get(id){var t=BASE.filter(function(t){return t.id===id})[0];if(!t)throw new Error("λείπει "+id);return t}
+ function queue(day,ids){ids.forEach(function(id,i){var t=get("2026-"===id.slice(0,5)||"2027-"===id.slice(0,5)?id:"2026-12-"+id);t.date=day;t.ord=i+1})}
+ queue("2027-01-02",["28Mld1","29Mld1","30Mld1","28Cc1","30Bc1","28Ahw1","28Bl1","29Bl1","30Cl1","31Bip1"]);
+ queue("2027-01-03",["2027-01-02Blab1","2027-01-03Alab1","31Mld1","31Ald1","2027-01-02Mld1","2027-01-03Mld1","29Ahw1","30Ahw1","2027-01-01Cc1","2027-01-03Bl1"]);
+ [["2027-01-01Al1","2027-01-05","C"],["2027-01-02Ahw1","2027-01-06","E"],["2027-01-02El1","2027-01-06","N"],
+  ["2026-12-30Eld1","2027-01-10","M"],["2027-01-01Eld1","2027-01-10","C"],["2026-12-31Cc1","2027-01-13","C"],
+  ["2026-12-29Cd1","2027-01-25","C"],["2026-12-31Ed1","2027-01-25","E"],["2026-12-30Rd1","2027-01-25","N"],["2027-01-02Cd1","2027-01-26","M"]]
+ .forEach(function(m){var t=get(m[0]);if(BASE.some(function(o){return o!==t&&o.date===m[1]&&o.slot===m[2]}))throw new Error("πιασμένη ώρα "+m[1]+m[2]);t.date=m[1];t.slot=m[2]})})();
+
 /* ---------- μορφές θεμάτων από παλιές εξετάσεις: [τίτλος, τι να ξέρεις, κεφάλαια] ---------- */
 var FORMS={
  c:{src:"6 εξετάσεις (Σεπ 2024 – Σεπ 2026)",
@@ -665,7 +676,7 @@ function nextDay(t){return shift(t.date<today()?today():t.date,t.date<today()?0:
 function card(t,showDate){
  var s=SUB[t.s],done=!!S.done[t.id];
  var box=h("input",{type:"checkbox",id:"k"+t.id,onchange:function(){toggle(t,this.checked)}});box.checked=done;
- var meta=h("div",{class:"meta"},showDate?h("span",null,nice(t.date)):null,timeOf(t.date,t.slot)?h("span",null,timeOf(t.date,t.slot)):null,h("span",{class:"tag"},s.n),h("span",{class:"pill "+t.type},TYPES[t.type]),t.id in S.early?h("span",{class:"pill early"},"✓ νωρίτερα, από "+short(t.from)):t.from!==t.date?h("span",{class:"pill"},"από "+short(t.from)):null);
+ var meta=h("div",{class:"meta"},showDate?h("span",null,nice(t.date)):null,t.ord&&t.date===t.from?h("span",null,"Σειρά "+t.ord):timeOf(t.date,t.slot)?h("span",null,timeOf(t.date,t.slot)):null,h("span",{class:"tag"},s.n),h("span",{class:"pill "+t.type},TYPES[t.type]),t.id in S.early?h("span",{class:"pill early"},"✓ νωρίτερα, από "+short(t.from)):t.from!==t.date?h("span",{class:"pill"},"από "+short(t.from)):null);
  var acts=h("div",{class:"acts"}),extra=null;
  if(t.type==="recall"){
   var wrong=S.errors.filter(function(e){return!e.fixed&&t.items[e.s]});
@@ -687,7 +698,7 @@ function card(t,showDate){
 function lesson(x){return h("article",{class:"card task lesson",style:color(x[1])},h("div",{class:"ico"},"🏫"),h("div",null,h("div",{class:"meta"},h("span",null,x[0]),h("span",{class:"tag"},SUB[x[1]].n),h("span",{class:"pill"},"Μάθημα")),h("div",{class:"t"},x[2])))}
 function gym(day){var w=dt(day).getDay();return h("article",{class:"card task lesson",style:color("own")},h("div",{class:"ico"},"🏋️"),h("div",{class:"grow"},h("div",{class:"meta"},h("span",null,timeOf(day,"gym")||"17:00–18:30"),h("span",{class:"pill"},"Γυμναστική + ντους")),h("div",{class:"t"},GYM[w]),h("div",{class:"acts"},ext(IRON,"Iron Log","sm"))))}
 function timeline(day){
- var items=on(day).map(function(t){return[mins(timeOf(day,t.slot)),card(t)]});
+ var items=on(day).map(function(t){return[t.ord&&t.date===t.from?t.ord:mins(timeOf(day,t.slot)),card(t)]});
  (CLASSES[day]||[]).forEach(function(x){items.push([mins(x[0]),lesson(x)])});
  items.push([mins(timeOf(day,"gym")||"17:00"),gym(day)]);
  items.sort(function(a,b){return a[0]-b[0]});
@@ -827,7 +838,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20270102141235",NOTES=["Σε κάθε κάρτα υπάρχουν κουμπιά 📄 που ανοίγουν τα αρχεία του μαθήματος", "Χρειάζεται να είσαι συνδεδεμένος στο GitHub"];
+var BUILD="20270102141833",NOTES=["Σήμερα και αύριο: 10 κάρτες με σειρά", "Τα υπόλοιπα καθυστερημένα μοιράστηκαν σε επόμενες μέρες, από Δευτέρα κανονικό πρόγραμμα"];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
