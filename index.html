@@ -527,6 +527,33 @@ function sessionView(v){
   h("p",{class:"mut"},"Λέγεται διαδοχική επανεκμάθηση. Έχει μελετηθεί κυρίως σε έννοιες και ορισμούς. Στις ασκήσεις τη συνδυάζουμε με λυμένα παραδείγματα."),
   h("p",{class:"mut"},"Δεν υπάρχει αποδεδειγμένα σωστός αριθμός λεπτών. Κάνε διάλειμμα όταν πέφτει η συγκέντρωση, ιδανικά μετά από μια άσκηση."),
   ext("https://journals.sagepub.com/doi/full/10.1177/09637214221100484","🔗 Η έρευνα")))}
+/* τα PDF μένουν μόνο στη συσκευή (IndexedDB), δεν ανεβαίνουν πουθενά */
+var PDF={
+ ld:{1:["LD Chapter 1.8.2 2026 Risc-V.pdf"],2:["LD Chapter 2.7 2025 Risc-V.pdf"],3:["LD Chapter 3.7.1 2025 Risc-V.pdf"],4:["LD Chapter 4.5 limited 2025 Risc-V.pdf"],5:["LD Chapter 5.6 2025 Risc-V.pdf"]},
+ d:{1:["1.Προτάσεις.pdf","2.Κατηγορήματα-Επιχειρήματα-Αποδείξεις.pdf"],2:["3.Σύνολα-Πληθικότητα.pdf"],3:["4.ΜηΑριθμήσιμαΣύνολα-Επαγωγή.pdf"],4:["5.ΑσυμπτωτικήΣυμπεριφορά.pdf"],5:["6.ΚανόνεςΑπαρίθμησης-ΑρχήΤουΠεριστέρωνα.pdf"],6:["7.ΜεταθέσειςΣυνδυασμοίΔιωνυμικό.pdf"]},
+ l:{3:["ex1.pdf"],5:["Φροντιστήριο_3.pdf"],6:["exercises_1.pdf"],10:["Ασκήσεις φροντιστηρίου .pdf"],12:["φροντιστήριο_γραμμική_άλγεβρα.pdf"],13:["Ασκήσεις φροντιστηρίου 23-11.pdf","φροντιστήριο_γραμμική_άλγεβρα.pdf"],14:["ex3.pdf"],18:["ex4.pdf"]}};
+var FILES={},filesOk=false;
+function fkey(n){return n.normalize("NFC").replace(/\s*\.pdf$/i,"").trim().toLowerCase()}
+function filesFor(t){var out=[];
+ function add(n){if(out.indexOf(n)<0)out.push(n)}
+ if(t.type==="exam"||t.type==="recall")return out;
+ if(PDF[t.s]&&t.ch&&t.ch.length<=8)t.ch.forEach(function(k){(PDF[t.s][k]||[]).forEach(add)});
+ if(/K04/.test(t.text))add("K04.pdf");
+ var m=t.text.match(/Υπόδειγμα τελικού (\d)/);if(m&&t.s==="l")add("final"+m[1]+".pdf");
+ if(t.s==="d"&&/Ιαν 2026/.test(t.text))add("Final_Jan_26.pdf");
+ if(t.s==="ldl"){add("Lesson_2026_05_Lab_01_exer.pdf");add("Lesson_07_Lab_02_Exer.pdf")}
+ if(t.s==="lab")add("Assignment_3_Group_A.pdf");
+ return out}
+function fileDb(fn){var r=indexedDB.open("prep1files",1);r.onupgradeneeded=function(){r.result.createObjectStore("f")};r.onsuccess=function(){fn(r.result)};r.onerror=function(){toast("Ο browser δεν επιτρέπει αποθήκευση αρχείων")}}
+function keep(k,blob){if(FILES[k])URL.revokeObjectURL(FILES[k]);FILES[k]=URL.createObjectURL(blob.type==="application/pdf"?blob:new Blob([blob],{type:"application/pdf"}))}
+function loadFiles(){fileDb(function(db){db.transaction("f").objectStore("f").openCursor().onsuccess=function(e){var c=e.target.result;if(c){keep(c.key,c.value);c.continue()}else{filesOk=true;render()}}})}
+function pickFiles(){var i=document.createElement("input");i.type="file";i.multiple=true;i.accept="application/pdf,.pdf";
+ i.onchange=function(){var list=[].slice.call(i.files).filter(function(f){return/\.pdf$/i.test(f.name)});
+  fileDb(function(db){var tx=db.transaction("f","readwrite"),st=tx.objectStore("f");list.forEach(function(f){st.put(f,fkey(f.name));keep(fkey(f.name),f)});
+   tx.oncomplete=function(){render();toast("Αποθηκεύτηκαν "+list.length+" PDF σε αυτή τη συσκευή")};tx.onerror=function(){toast("Δεν αποθηκεύτηκαν, δοκίμασε λιγότερα μαζί")}})};
+ i.click()}
+function fileButtons(t){return filesFor(t).map(function(n){var u=FILES[fkey(n)],label=n.replace(/\s*\.pdf$/i,"");
+ return u?h("a",{class:"btn sm pri",href:u,target:"_blank",rel:"noopener"},"📄 "+label):h("button",{class:"btn sm",type:"button",onclick:pickFiles},"📂 "+label)})}
 /* ---------- κατάσταση ---------- */
 var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{},read:{},pomo:null};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
@@ -631,6 +658,7 @@ function card(t,showDate){
     return ext(Q+"#"+k+"="+it.q.join(","),SUB[k].n+" "+(k==="c"?"διάλ. ":"κεφ. ")+span(it.ch)+(unread?" ⚠":""),"sm")})),
    wrong.length?h("div",{class:"mut"},"Ξαναλύσε και αυτά τα λάθη: "+wrong.slice(0,3).map(function(e){return e.text}).join(" · ")):null)}
  var read=t.type==="new"||t.gap;
+fileButtons(t).forEach(function(b){acts.append(b)});
  if(t.q!==undefined)acts.append(ext(Q+"#"+t.s+(t.q?"="+t.q:""),read?"📝 Τεστ στο Queasy":"📝 Τεστ","sm"));
  if(t.type!=="exam"&&t.type!=="recall"){
   acts.append(btn("📖 Μελέτη",function(){startTimer(t)},"sm"));
@@ -714,6 +742,7 @@ more:function(v){
  var R=h("div",{class:"study"});v.append(R);
  R.append(h("div",{class:"card note"},"Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."));
  var file=h("input",{type:"file",accept:"application/json",hidden:true,onchange:function(){var f=this.files[0];if(!f)return;f.text().then(function(x){var o=JSON.parse(x);if(!o||typeof o.done!=="object")throw 0;load(o);save();theme();render();toast("Η πρόοδος φορτώθηκε")}).catch(function(){toast("Το αρχείο δεν είναι έγκυρο backup")})}});
+ R.append(h("div",{class:"card"},h("b",null,"📂 Αρχεία διαβάσματος: "+Object.keys(FILES).length+" PDF σε αυτή τη συσκευή"),h("div",{class:"mut"},"Διάλεξε όλα τα PDF των μαθημάτων μαζί. Μένουν μόνο εδώ, δεν ανεβαίνουν πουθενά."),h("div",{class:"tabs"},btn("Πρόσθεσε PDF",pickFiles,"pri"))));
  R.append(h("h3",null,"Ρυθμίσεις"),h("div",{class:"card tabs"},
   btn("Θέμα: "+{auto:"αυτόματο",light:"φωτεινό",dark:"σκούρο"}[S.theme],function(){S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme];save();theme();render()}),
   btn("📅 Στο ημερολόγιο (.ics)",ics),btn("⬇ Backup προόδου",function(){down("prep1-backup.json",JSON.stringify(S),"application/json")}),btn("⬆ Επαναφορά",function(){file.click()}),file,
@@ -779,10 +808,10 @@ function render(){
  tick()}
 document.getElementById("mini").onclick=function(){view="focus";render()};
 addEventListener("keydown",function(e){if(e.target.matches("input,textarea,select"))return;if(view==="home"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){goDay(shift(hsel||clamp(today()),e.key==="ArrowLeft"?-1:1))}});
-theme();render();setInterval(tick,500);
+theme();render();setInterval(tick,500);loadFiles();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20261227095513",NOTES=["Λίγη έξτρα εξάσκηση σε Διακριτά, Άλγεβρα και Πληροφορική. Το κεφ. 17 της Άλγεβρας πάει στις 18/1."];
+var BUILD="20270102140031",NOTES=["Οι κάρτες έχουν κουμπί για το PDF που διαβάζεις. Μία φορά σε κάθε συσκευή: «Περισσότερα» → «Πρόσθεσε PDF»."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
