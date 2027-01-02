@@ -631,7 +631,6 @@ function card(t,showDate){
     return ext(Q+"#"+k+"="+it.q.join(","),SUB[k].n+" "+(k==="c"?"διάλ. ":"κεφ. ")+span(it.ch)+(unread?" ⚠":""),"sm")})),
    wrong.length?h("div",{class:"mut"},"Ξαναλύσε και αυτά τα λάθη: "+wrong.slice(0,3).map(function(e){return e.text}).join(" · ")):null)}
  var read=t.type==="new"||t.gap;
-fileButtons(t).forEach(function(b){acts.append(b)});
  if(t.s==="c"&&t.type!=="exam")acts.append(ext("https://progintro.github.io/","🌐 Σελίδα μαθήματος","sm"));
  if(t.q!==undefined)acts.append(ext(Q+"#"+t.s+(t.q?"="+t.q:""),read?"📝 Τεστ στο Queasy":"📝 Τεστ","sm"));
  if(t.type!=="exam"&&t.type!=="recall"){
@@ -716,7 +715,6 @@ more:function(v){
  var R=h("div",{class:"study"});v.append(R);
  R.append(h("div",{class:"card note"},"Στο hw3 η χρήση AI απαγορεύεται και μηδενίζεται το μάθημα."));
  var file=h("input",{type:"file",accept:"application/json",hidden:true,onchange:function(){var f=this.files[0];if(!f)return;f.text().then(function(x){var o=JSON.parse(x);if(!o||typeof o.done!=="object")throw 0;load(o);save();theme();render();toast("Η πρόοδος φορτώθηκε")}).catch(function(){toast("Το αρχείο δεν είναι έγκυρο backup")})}});
- R.append(h("div",{class:"card"},h("b",null,"📂 Αρχεία διαβάσματος: "+Object.keys(FILES).length+" PDF σε αυτή τη συσκευή"),h("div",{class:"mut"},"Διάλεξε όλα τα PDF των μαθημάτων μαζί. Μένουν μόνο εδώ, δεν ανεβαίνουν πουθενά."),h("div",{class:"tabs"},btn("Πρόσθεσε PDF",pickFiles,"pri"))));
  R.append(h("h3",null,"Ρυθμίσεις"),h("div",{class:"card tabs"},
   btn("Θέμα: "+{auto:"αυτόματο",light:"φωτεινό",dark:"σκούρο"}[S.theme],function(){S.theme={auto:"light",light:"dark",dark:"auto"}[S.theme];save();theme();render()}),
   btn("📅 Στο ημερολόγιο (.ics)",ics),btn("⬇ Backup προόδου",function(){down("prep1-backup.json",JSON.stringify(S),"application/json")}),btn("⬆ Επαναφορά",function(){file.click()}),file,
@@ -782,10 +780,10 @@ function render(){
  tick()}
 document.getElementById("mini").onclick=function(){view="focus";render()};
 addEventListener("keydown",function(e){if(e.target.matches("input,textarea,select"))return;if(view==="home"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){goDay(shift(hsel||clamp(today()),e.key==="ArrowLeft"?-1:1))}});
-theme();render();setInterval(tick,500);loadFiles();
+theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20270102140333",NOTES=["Αφαιρέθηκε το «Πρόσθεσε PDF»."];
+var BUILD="20270102140344",NOTES=["Αφαιρέθηκε το «Πρόσθεσε PDF»."];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
