@@ -527,6 +527,48 @@ function sessionView(v){
   h("p",{class:"mut"},"Λέγεται διαδοχική επανεκμάθηση. Έχει μελετηθεί κυρίως σε έννοιες και ορισμούς. Στις ασκήσεις τη συνδυάζουμε με λυμένα παραδείγματα."),
   h("p",{class:"mut"},"Δεν υπάρχει αποδεδειγμένα σωστός αριθμός λεπτών. Κάνε διάλειμμα όταν πέφτει η συγκέντρωση, ιδανικά μετά από μια άσκηση."),
   ext("https://journals.sagepub.com/doi/full/10.1177/09637214221100484","🔗 Η έρευνα")))}
+/* αρχεία μαθημάτων: ιδιωτικό repo Prep-files1 */
+var FBASE="https://github.com/TasosK23/Prep-files1/blob/main/";
+function pad2(n){return(n<10?"0":"")+n}
+var IPF={1:["01a","01b"],2:["02a"],3:["02b"],4:["03"],5:["04a"],6:["04b"],7:["05a"],8:["05b"],9:["06"],10:["07"],11:["08a"],12:["08b"],13:["09"],14:["10"],15:["11a","11b"]};
+var DT={1:["1.Προτάσεις","2.Κατηγορήματα-Επιχειρήματα-Αποδείξεις"],2:["3.Σύνολα-Πληθικότητα"],3:["4.ΜηΑριθμήσιμαΣύνολα-Επαγωγή"],4:["5.ΑσυμπτωτικήΣυμπεριφορά"],5:["6.ΚανόνεςΑπαρίθμησης-ΑρχήΤουΠεριστέρωνα"],6:["7.ΜεταθέσειςΣυνδυασμοίΔιωνυμικό"]};
+var DL=["1-logikh-oct5","2-synola-oct14","3-epag-oct19","4-algo-nov2","5-apar-nov11b","6-permcomb-nov23","7-egkap-nov30"];
+var LDF=["LD Chapter 1.8.2 2026 Risc-V","LD Chapter 2.7 2025 Risc-V","LD Chapter 3.7.1 2025 Risc-V","LD Chapter 4.5 limited 2025 Risc-V","LD Chapter 5.6 2025 Risc-V"];
+var LT={3:["ex1"],5:["Φροντιστήριο_3"],6:["exercises_1"],10:["Ασκήσεις φροντιστηρίου "],12:["φροντιστήριο_γραμμική_άλγεβρα"],13:["Ασκήσεις φροντιστηρίου 23-11","φροντιστήριο_γραμμική_άλγεβρα"],14:["ex3"],18:["ex4"]};
+function filesFor(t){var out=[],seen={};
+ function add(path,label){if(!seen[path]){seen[path]=1;out.push([path+".pdf",label])}}
+ var x=t.text,ch=t.ch||[],m;
+ if(t.type==="exam"||t.type==="recall")return out;
+ if(/K04/.test(x))add("c/K04","K04 παραδείγματα");
+ if(t.s==="c"){
+  if(t.type!=="past"&&!/K04|λίστα λαθών/.test(x))ch.forEach(function(k){if(k===23)add("c/make","Make");else add("c/lec"+pad2(k),"Διάλ. "+k)});
+  if(/Ιαν 2025/.test(x))add("c/progintro-exam-jan-25","Θέμα Ιαν 2025");
+  if(/Ιαν 2026/.test(x))add("c/progintro-exam-jan-26","Θέμα Ιαν 2026");
+  if(/Σεπ 2026/.test(x))add("c/progintro-exam-sep-26","Θέμα Σεπ 2026");
+  if(/Ιούν 2026/.test(x))add("c/progintro-exam-jun-26","Θέμα Ιούν 2026")}
+ if(t.s==="cl"){
+  if(m=x.match(/Φυλλάδια (\d+)–(\d+)/))range(+m[1],+m[2]).forEach(function(i){add("c/lab"+pad2(i),"Φυλλάδιο "+i)});
+  else if(/δείκτες/.test(x))[10,11,12].forEach(function(i){add("c/lec"+pad2(i),"Διάλ. "+i)})}
+ if(t.s==="l"){
+  ch.forEach(function(k){if(ch.length<=8)add("la/"+(k===15?"lect_15":"lect"+k),"Διαλ. "+k)});
+  if(ch.length<=8)ch.forEach(function(k){(LT[k]||[]).forEach(function(f){add("la/"+f,"Φροντ. "+f.replace(/_/g," ").trim())})});
+  if(m=x.match(/Υπόδειγμα τελικού (\d)/))add("la/final"+m[1],"Υπόδειγμα "+m[1]);
+  if(/Ασκήσεις φροντιστηρίου$/.test(x.trim()))Object.keys(LT).forEach(function(k){LT[k].forEach(function(f){add("la/"+f,f.replace(/_/g," ").trim())})});
+  if(/Περίληψη/.test(x))add("la/summary","Περίληψη")}
+ if(t.s==="d"){
+  if(/Ιαν 2026/.test(x))add("discrete/Final_Jan_26","Θέμα Ιαν 2026");
+  else if(/φροντιστηρίου \(/.test(x))(/πρώτο/.test(x)?[1,2,3]:[4,5,6]).forEach(function(k){DT[k].forEach(function(f){add("discrete/"+f,"Φροντ. "+f.split(".")[0])})});
+  else if(ch.length<=3){ch.forEach(function(k){add("discrete/"+DL[k-1],"Διαλ. κεφ. "+k)});ch.forEach(function(k){(DT[k]||[]).forEach(function(f){add("discrete/"+f,"Φροντ. "+f.split(".")[0])})})}}
+ if(t.s==="ip"&&ch.length<=5)ch.forEach(function(k){IPF[k].forEach(function(f){add("ip/"+f,"Διαφ. "+f)})});
+ if(t.s==="ld"&&ch.length<=5)ch.forEach(function(k){add("ld/"+LDF[k-1],"Κεφ. "+k)});
+ if(t.s==="ldl"){
+  if(/Διαφάνειες|FSM|διαφανειών/.test(x))range(1,7).forEach(function(i){add("ldlab/Lecture_2026_0"+i,"Διάλεξη "+i)});
+  if(!/Διαφάνειες/.test(x)){add("ldlab/Lesson_2026_05_Lab_01_exer","Lab 1");add("ldlab/Lesson_07_Lab_02_Exer","Lab 2");add("ldlab/Lesson_09_Lab_03_exer","Lab 3");add("ldlab/Lesson_11_Lab_04_Exer","Lab 4");add("ldlab/Using_Vivado_2022_06","Οδηγός Vivado")}}
+ if(t.s==="lab")add("ldlab/Assignment_3_Group_A","Εκφώνηση");
+ return out}
+function fileLinks(t){var f=filesFor(t);if(!f.length)return[];
+ var a=f.map(function(x){return ext(FBASE+encodeURI(x[0]),"📄 "+x[1],"sm")});
+ return a.length<=4?a:[h("details",{class:"more files"},h("summary",{class:"btn sm"},"📄 Αρχεία ("+a.length+")"),h("div",null,a))]}
 /* ---------- κατάσταση ---------- */
 var KEY="prep1.v2",S={done:{},conf:{},moved:{},notes:{},custom:[],log:{},theme:"auto",timer:null,len:50,errors:[],forms:{},sessions:[],pending:null,lenV:0,study:null,early:{},read:{},pomo:null};
 function load(o){if(o&&typeof o==="object")for(var k in S)if(o[k]!==undefined&&o[k]!==null)S[k]=o[k]}
@@ -631,6 +673,7 @@ function card(t,showDate){
     return ext(Q+"#"+k+"="+it.q.join(","),SUB[k].n+" "+(k==="c"?"διάλ. ":"κεφ. ")+span(it.ch)+(unread?" ⚠":""),"sm")})),
    wrong.length?h("div",{class:"mut"},"Ξαναλύσε και αυτά τα λάθη: "+wrong.slice(0,3).map(function(e){return e.text}).join(" · ")):null)}
  var read=t.type==="new"||t.gap;
+ fileLinks(t).forEach(function(x){acts.append(x)});
  if(t.s==="c"&&t.type!=="exam")acts.append(ext("https://progintro.github.io/","🌐 Σελίδα μαθήματος","sm"));
  if(t.q!==undefined)acts.append(ext(Q+"#"+t.s+(t.q?"="+t.q:""),read?"📝 Τεστ στο Queasy":"📝 Τεστ","sm"));
  if(t.type!=="exam"&&t.type!=="recall"){
@@ -674,6 +717,7 @@ home:function(v){
  if(behind&&!hsel)box.append(h("div",{class:"card note"},"⚠ Έχεις "+behind+" ατσεκάριστα κουτάκια από προηγούμενες μέρες. Πρέπει να βγουν πριν τις 18/1."));
  box.append(h("div",null,timeline(day)));
  if(BASE.some(function(t){return t.type!=="exam"}))side.append(h("h3",null,"Πόσο έχεις διαβάσει"),statsCard(all));
+ side.append(h("div",{class:"card"},ext(FBASE.replace("blob/main/","tree/main"),"📁 Όλα τα αρχεία μαθημάτων","sm")));
  if(!hsel){var a=aheadBox(dr.all>0&&dr.n===dr.all);if(a)box.append(a);
   var L=late();if(L.length)box.append(h("details",{class:"card"},h("summary",null,"⏳ Εκκρεμή ("+L.length+")"),btn("Μοίρασέ τα στις επόμενες μέρες",function(){spread(L)},"pri"),L.map(function(t){return card(t,true)})))}
  var weak=[];COURSES.forEach(function(s){CH[s].forEach(function(c){if(S.conf[s+"-"+c.k]===1)weak.push([s,c])})});
@@ -783,7 +827,7 @@ addEventListener("keydown",function(e){if(e.target.matches("input,textarea,selec
 theme();render();setInterval(tick,500);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
 
-var BUILD="20270102140344",NOTES=["Αφαιρέθηκε το «Πρόσθεσε PDF»."];
+var BUILD="20270102141235",NOTES=["Σε κάθε κάρτα υπάρχουν κουμπιά 📄 που ανοίγουν τα αρχεία του μαθήματος", "Χρειάζεται να είσαι συνδεδεμένος στο GitHub"];
 /* ---------- ειδοποίηση ενημέρωσης ---------- */
 function popup(title,lines,action,fn,later){
  var old=document.getElementById("upd");if(old)old.remove();
